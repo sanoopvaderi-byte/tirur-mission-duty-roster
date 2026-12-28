@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0c3129">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TMH Roster">
     <title>Tirur Mission Hospital — Monthly Duty Schedule | MED TECH by 55 OAKS</title>
     <link id="brandFavicon" rel="icon" type="image/png" href="">
     <!-- Tailwind CSS -->
@@ -81,6 +86,29 @@
             left: 145px;
             z-index: 20;
             background-color: inherit;
+        }
+
+        /* Mobile App View Optimizations */
+        button, select, input {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .roster-scroll {
+            -webkit-overflow-scrolling: touch;
+        }
+        footer {
+            padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+        }
+        @media (max-width: 639px) {
+            /* Keep only Staff Name pinned on phones so 5-6 day columns fit side-by-side */
+            .sticky-col-1 {
+                max-width: 112px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .sticky-col-2 {
+                position: static !important;
+            }
         }
 
         /* Calendar Toggle Visibility (Screen-Only Collapse; Prints Full Roster) */
@@ -192,47 +220,47 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col overflow-x-clip">
 
     <!-- Top Navigation / Action Bar -->
     <header class="brand-header text-white shadow-md border-b border-brand-mint/20 no-print">
-        <div class="max-w-[1600px] mx-auto px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div class="flex flex-wrap sm:flex-nowrap items-center gap-3.5 shrink-0">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-4 py-2.5 sm:py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-4">
+            <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 lg:shrink-0">
                 <!-- Official MED TECH by 55 OAKS Brand Lockup -->
                 <button id="openBrandInfoBtn" type="button" title="Owned &amp; Operated by MED TECH by 55 OAKS — Click for platform info" class="group flex items-stretch rounded-xl overflow-hidden shadow-md ring-1 ring-white/25 hover:ring-brand-mint/70 transition focus:outline-none shrink-0 text-left">
-                    <div class="bg-brand-ivory px-3 py-1.5 flex flex-col justify-center">
-                        <span class="w-4 h-[2px] bg-brand-primary mb-1 block"></span>
-                        <span class="brand-serif text-[12px] font-bold tracking-tight text-brand-dark leading-none">MED</span>
-                        <span class="brand-serif text-[12px] font-bold tracking-tight text-brand-dark leading-none mt-0.5">TECH</span>
-                        <span class="text-[6.5px] font-bold tracking-[0.2em] text-brand-primary mt-1 leading-none">BY 55 OAKS</span>
+                    <div class="bg-brand-ivory px-2 py-1 sm:px-3 sm:py-1.5 flex flex-col justify-center">
+                        <span class="w-3.5 sm:w-4 h-[2px] bg-brand-primary mb-0.5 sm:mb-1 block"></span>
+                        <span class="brand-serif text-[10px] sm:text-[12px] font-bold tracking-tight text-brand-dark leading-none">MED</span>
+                        <span class="brand-serif text-[10px] sm:text-[12px] font-bold tracking-tight text-brand-dark leading-none mt-0.5">TECH</span>
+                        <span class="text-[5.5px] sm:text-[6.5px] font-bold tracking-[0.18em] sm:tracking-[0.2em] text-brand-primary mt-0.5 sm:mt-1 leading-none">BY 55 OAKS</span>
                     </div>
-                    <div class="bg-brand-primary px-2 py-1.5 flex flex-col items-center justify-center border-l border-brand-primary/15 group-hover:bg-brand-hover transition">
-                        <img data-brand-img="emblem" alt="55 Oaks Emblem" class="w-9 h-9 object-contain">
-                        <span class="w-6 h-[1px] bg-brand-mint/60 mt-0.5 block"></span>
+                    <div class="bg-brand-primary px-1.5 py-1 sm:px-2 sm:py-1.5 flex flex-col items-center justify-center border-l border-brand-primary/15 group-hover:bg-brand-hover transition">
+                        <img data-brand-img="emblem" alt="55 Oaks Emblem" class="w-7 h-7 sm:w-9 sm:h-9 object-contain">
+                        <span class="w-5 sm:w-6 h-[1px] bg-brand-mint/60 mt-0.5 block"></span>
                     </div>
                 </button>
 
                 <div class="hidden sm:block h-10 w-px bg-brand-mint/25 shrink-0"></div>
 
-                <div class="shrink-0">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white whitespace-nowrap">Tirur Mission Hospital</h1>
-                        <span id="rosterStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">
+                <div class="min-w-0 flex-1 lg:flex-none lg:shrink-0">
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <h1 class="text-base sm:text-xl font-bold tracking-tight text-white leading-tight sm:whitespace-nowrap">Tirur Mission Hospital</h1>
+                        <span id="rosterStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">
                             🔒 PUBLISHED &amp; LOCKED
                         </span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 mt-0.5">
-                        <p id="lastUpdatedSubtitle" class="text-xs text-brand-soft/85">Official Pharmacy Duty Roster</p>
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-0.5">
+                        <p id="lastUpdatedSubtitle" class="text-[11px] sm:text-xs text-brand-soft/85 leading-snug break-words">Official Pharmacy Duty Roster</p>
                         <span id="cloudSyncBadge" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-500/25 text-slate-200 border border-white/15 whitespace-nowrap">● Cloud Connecting…</span>
                     </div>
                 </div>
             </div>
 
             <!-- Controls: Month/Year, Filter, Admin Lock/Unlock, Audit Log, WhatsApp Copy, Print -->
-            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5 sm:gap-2.5 w-full lg:w-auto">
                 <!-- Month & Year Selector -->
-                <div class="flex items-center bg-brand-dark/75 rounded-xl p-1 border border-brand-mint/25">
-                    <select id="monthSelect" class="bg-transparent text-white text-sm font-medium px-2.5 py-1.5 rounded-lg focus:outline-none cursor-pointer">
+                <div class="col-span-2 sm:col-span-1 flex items-center bg-brand-dark/75 rounded-xl p-0.5 sm:p-1 border border-brand-mint/25 w-full sm:w-auto">
+                    <select id="monthSelect" class="bg-transparent text-white text-xs sm:text-sm font-medium px-2.5 py-1.5 rounded-lg focus:outline-none cursor-pointer flex-1 sm:flex-none min-w-0">
                         <option value="0" class="text-slate-900">January</option>
                         <option value="1" class="text-slate-900">February</option>
                         <option value="2" class="text-slate-900">March</option>
@@ -246,7 +274,7 @@
                         <option value="10" class="text-slate-900">November</option>
                         <option value="11" class="text-slate-900">December</option>
                     </select>
-                    <select id="yearSelect" class="bg-transparent text-white text-sm font-medium px-2.5 py-1.5 rounded-lg focus:outline-none cursor-pointer border-l border-brand-mint/25">
+                    <select id="yearSelect" class="bg-transparent text-white text-xs sm:text-sm font-medium px-2.5 py-1.5 rounded-lg focus:outline-none cursor-pointer border-l border-brand-mint/25 shrink-0 w-24 sm:w-auto">
                         <option value="2026" class="text-slate-900">2026</option>
                         <option value="2027" selected class="text-slate-900">2027</option>
                         <option value="2028" class="text-slate-900">2028</option>
@@ -254,7 +282,7 @@
                 </div>
 
                 <!-- Department Filter -->
-                <select id="deptFilter" class="bg-brand-dark/75 text-white text-sm font-medium px-3 py-2 rounded-xl border border-brand-mint/25 focus:outline-none cursor-pointer">
+                <select id="deptFilter" class="bg-brand-dark/75 text-white text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-2 rounded-xl border border-brand-mint/25 focus:outline-none cursor-pointer w-full sm:w-auto min-w-0">
                     <option value="ALL" class="text-slate-900">All Departments</option>
                     <option value="Pharmacy Store" class="text-slate-900">Pharmacy Store</option>
                     <option value="Pharmacy 1" class="text-slate-900">Pharmacy 1</option>
@@ -263,106 +291,106 @@
                 </select>
 
                 <!-- Role Login / Logout Button -->
-                <button id="adminToggleBtn" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <button id="adminToggleBtn" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm w-full sm:w-auto whitespace-nowrap">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                     </svg>
                     <span id="adminToggleBtnText">In-Charge / Admin Login</span>
                 </button>
 
                 <!-- Pending Admin Approval Requisition Indicator -->
-                <button id="headerApprovalReqsBtn" type="button" class="hidden bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                <button id="headerApprovalReqsBtn" type="button" class="hidden col-span-2 sm:col-span-1 bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold px-2.5 sm:px-3 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm w-full sm:w-auto whitespace-nowrap">
                     <span>📩</span>
                     <span id="headerApprovalReqsText">Approval Requisitions</span>
                 </button>
 
                 <!-- Emergency Leave Update Button (Admin / In-Charge Only) -->
-                <button id="openEmergencyLeaveBtn" class="hidden bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                <button id="openEmergencyLeaveBtn" class="hidden bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm w-full sm:w-auto whitespace-nowrap">
                     <span>🚨 Emergency Leave</span>
                 </button>
 
                 <!-- Add Staff Button (Admin Only) -->
-                <button id="openAddStaffBtn" class="hidden bg-brand-dark hover:bg-brand-hover text-white border border-brand-mint/30 text-sm font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                <button id="openAddStaffBtn" class="hidden bg-brand-dark hover:bg-brand-hover text-white border border-brand-mint/30 text-xs sm:text-sm font-medium px-2.5 sm:px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm w-full sm:w-auto whitespace-nowrap">
                     <span>+ Add Staff</span>
                 </button>
 
                 <!-- Staff Report Button (Admin Only) -->
-                <button id="openStaffReportBtn" type="button" class="hidden bg-teal-500 hover:bg-teal-400 text-white text-sm font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                <button id="openStaffReportBtn" type="button" class="hidden bg-teal-500 hover:bg-teal-400 text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm w-full sm:w-auto whitespace-nowrap">
                     <span>📊 Staff Report</span>
                 </button>
 
                 <!-- Update History / Audit Log Button (Hidden on Staff View Front Page) -->
-                <button id="openAuditLogBtn" class="hidden bg-brand-dark/75 hover:bg-brand-hover text-brand-soft text-sm font-medium px-3.5 py-2 rounded-xl border border-brand-mint/25 transition flex items-center gap-1.5 shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-brand-mint" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <button id="openAuditLogBtn" class="hidden bg-brand-dark/75 hover:bg-brand-hover text-brand-soft text-xs sm:text-sm font-medium px-2.5 sm:px-3.5 py-2 rounded-xl border border-brand-mint/25 transition flex items-center justify-center gap-1.5 shadow-sm w-full sm:w-auto whitespace-nowrap">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-brand-mint shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                     <span>Update History</span>
                 </button>
 
                 <!-- WhatsApp Summary Button (Hidden on Staff View Front Page) -->
-                <button id="openWhatsappModalBtn" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <button id="openWhatsappModalBtn" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium px-2.5 sm:px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm w-full sm:w-auto whitespace-nowrap">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                     </svg>
-                    <span>WhatsApp Daily Update</span>
+                    <span>WhatsApp Daily</span>
                 </button>
 
                 <!-- Print Landscape PDF Button (Hidden on Staff View Front Page) -->
-                <button id="printMonthPdfBtn" onclick="window.print()" class="hidden bg-brand-mint hover:bg-[#b5dfc8] text-brand-dark text-sm font-bold px-4 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <button id="printMonthPdfBtn" onclick="window.print()" class="hidden bg-brand-mint hover:bg-[#b5dfc8] text-brand-dark text-xs sm:text-sm font-bold px-2.5 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm w-full sm:w-auto whitespace-nowrap">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                     </svg>
-                    <span>Month-End Print / PDF</span>
+                    <span>Print / PDF</span>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Sticky Action Bar (Visible When In-Charge Drafts or Admin Edits/Approves) -->
-    <div id="adminActionBar" class="hidden sticky top-0 z-40 bg-amber-50 border-b-2 border-amber-400 shadow-md no-print">
-        <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2.5">
-                <span id="actionBarModeBadge" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 whitespace-nowrap">
+    <!-- Action Bar (Static on Mobile to Save Screen Space; Sticky on Desktop) -->
+    <div id="adminActionBar" class="hidden lg:sticky lg:top-0 z-40 bg-amber-50 border-b-2 border-amber-400 shadow-md no-print">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-4 py-2 sm:py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+                <span id="actionBarModeBadge" class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-amber-500 text-slate-950 whitespace-nowrap">
                     ✏️ ADMIN EDIT MODE ACTIVE
                 </span>
-                <span id="adminSessionLabel" class="text-xs font-semibold text-amber-950">Logged in as: Admin</span>
-                <span id="preMonthReadinessBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-md border"></span>
-                <span id="approvalMetaBadge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-md border"></span>
-                <span id="unsavedIndicator" class="hidden text-xs font-bold text-rose-600 bg-rose-100 px-2 py-0.5 rounded-md border border-rose-300">
+                <span id="adminSessionLabel" class="text-[11px] sm:text-xs font-semibold text-amber-950">Logged in as: Admin</span>
+                <span id="preMonthReadinessBadge" class="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-md border"></span>
+                <span id="approvalMetaBadge" class="hidden text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-md border"></span>
+                <span id="unsavedIndicator" class="hidden text-[11px] sm:text-xs font-bold text-rose-600 bg-rose-100 px-2 py-0.5 rounded-md border border-rose-300">
                     • Unsaved Changes
                 </span>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-                <button id="openManualWeeklyBtn" type="button" title="Manually assign each staff member's pharmacy, shift &amp; off-day week by week" class="bg-amber-400 hover:bg-amber-300 text-slate-950 border border-amber-500/40 text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition flex items-center gap-1">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto">
+                <button id="openManualWeeklyBtn" type="button" title="Manually assign each staff member's pharmacy, shift &amp; off-day week by week" class="bg-amber-400 hover:bg-amber-300 text-slate-950 border border-amber-500/40 text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition flex items-center justify-center gap-1 flex-1 sm:flex-none whitespace-nowrap">
                     <span>📋 Manual Week Schedule</span>
                 </button>
-                <button id="prepareNextMonthBtn" type="button" title="Jump to next month and arrange manual week-by-week schedule before the month starts" class="hidden bg-white hover:bg-brand-soft text-brand-dark border border-brand-primary/30 text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition flex items-center gap-1">
+                <button id="prepareNextMonthBtn" type="button" title="Jump to next month and arrange manual week-by-week schedule before the month starts" class="hidden bg-white hover:bg-brand-soft text-brand-dark border border-brand-primary/30 text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition flex items-center justify-center gap-1 flex-1 sm:flex-none whitespace-nowrap">
                     <span>📅 Prepare Next Month</span>
                 </button>
-                <button id="openForInchargeBtn" type="button" title="Allow Pharmacy In-Charge to draft Week Offs &amp; duty shifts for this month before approval" class="hidden bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition flex items-center gap-1">
+                <button id="openForInchargeBtn" type="button" title="Allow Pharmacy In-Charge to draft Week Offs &amp; duty shifts for this month before approval" class="hidden bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition flex items-center justify-center gap-1 w-full sm:w-auto">
                     <span>📥 Open Month Draft for In-Charge</span>
                 </button>
-                <button id="openNextForInchargeBtn" type="button" title="Open the next month as an In-Charge Draft while keeping this approved page locked for Admin only" class="hidden bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition flex items-center gap-1">
+                <button id="openNextForInchargeBtn" type="button" title="Open the next month as an In-Charge Draft while keeping this approved page locked for Admin only" class="hidden bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition flex items-center justify-center gap-1 w-full sm:w-auto">
                     <span>📤 Open Next Month Draft for In-Charge</span>
                 </button>
-                <input type="text" id="adminSaveNoteInput" placeholder="Requisition / update note..." class="px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-xs text-slate-800 w-52 sm:w-56 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                <button id="saveDraftBtn" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
+                <input type="text" id="adminSaveNoteInput" placeholder="Requisition / update note..." class="px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-xs text-slate-800 w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <button id="saveDraftBtn" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold px-3 py-1.5 rounded-xl transition flex-1 sm:flex-none">
                     Save Draft
                 </button>
-                <button id="clearBlankBtn" type="button" class="hidden bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold px-3 py-1.5 rounded-xl transition whitespace-nowrap">
+                <button id="clearBlankBtn" type="button" class="hidden bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold px-3 py-1.5 rounded-xl transition whitespace-nowrap flex-1 sm:flex-none">
                     Clear Month
                 </button>
-                <button id="discardChangesBtn" class="bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
+                <button id="discardChangesBtn" class="bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 text-xs font-semibold px-3 py-1.5 rounded-xl transition flex-1 sm:flex-none">
                     Discard
                 </button>
-                <button id="submitApprovalBtn" type="button" class="hidden bg-brand-primary hover:bg-brand-hover text-white text-xs font-bold px-4 py-1.5 rounded-xl shadow-sm transition flex items-center gap-1">
+                <button id="submitApprovalBtn" type="button" class="hidden bg-brand-primary hover:bg-brand-hover text-white text-xs font-bold px-4 py-2 sm:py-1.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1 w-full sm:w-auto">
                     <span>📤 Send Approval Requisition to Admin</span>
                 </button>
-                <button id="returnToInchargeBtn" type="button" class="hidden bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition flex items-center gap-1">
+                <button id="returnToInchargeBtn" type="button" class="hidden bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition flex items-center justify-center gap-1 flex-1 sm:flex-none whitespace-nowrap">
                     <span>↩️ Return to In-Charge</span>
                 </button>
-                <button id="saveAndLockBtn" class="hidden bg-brand-primary hover:bg-brand-hover text-white text-xs font-bold px-4 py-1.5 rounded-xl shadow-sm transition flex items-center gap-1">
+                <button id="saveAndLockBtn" class="hidden bg-brand-primary hover:bg-brand-hover text-white text-xs font-bold px-4 py-2 sm:py-1.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1 w-full sm:w-auto">
                     <span>✅ Admin Approve &amp; Lock Schedule</span>
                 </button>
             </div>
@@ -487,11 +515,13 @@
                         <p class="text-xs text-slate-500">Pick any date to see exact present headcount &amp; shift breakdown per counter.</p>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <button id="prevAvailDayBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="Previous Day">&larr; Prev</button>
-                    <select id="availDaySelect" class="px-3 py-1.5 rounded-xl border border-brand-primary/30 bg-brand-ivory text-brand-dark text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-primary cursor-pointer"></select>
-                    <button id="nextAvailDayBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="Next Day">Next &rarr;</button>
-                    <button id="toggleAvailDetailsBtn" type="button" aria-expanded="true" class="ml-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold transition cursor-pointer">
+                <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full md:w-auto">
+                    <div class="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+                        <button id="prevAvailDayBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition shrink-0" title="Previous Day">&larr; Prev</button>
+                        <select id="availDaySelect" class="flex-1 sm:flex-none min-w-0 px-2.5 sm:px-3 py-1.5 rounded-xl border border-brand-primary/30 bg-brand-ivory text-brand-dark text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-primary cursor-pointer"></select>
+                        <button id="nextAvailDayBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition shrink-0" title="Next Day">Next &rarr;</button>
+                    </div>
+                    <button id="toggleAvailDetailsBtn" type="button" aria-expanded="true" class="w-full sm:w-auto sm:ml-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold transition cursor-pointer">
                         Hide Staff Names
                     </button>
                 </div>
@@ -587,7 +617,7 @@
     </footer>
 
     <!-- Quick Popover Menu for One-Click Duty & Pharmacy Selection on Calendar Cell Click -->
-    <div id="shiftContextMenu" class="hidden fixed z-50 bg-white rounded-2xl shadow-2xl border border-brand-primary/25 p-2 w-72 max-h-[84vh] overflow-y-auto text-xs">
+    <div id="shiftContextMenu" class="hidden fixed z-50 bg-white rounded-2xl shadow-2xl border border-brand-primary/25 p-2 w-[calc(100vw-24px)] max-w-[18rem] sm:w-72 max-h-[80dvh] overflow-y-auto text-xs">
         <div id="shiftMenuHeader" class="px-2.5 py-2 mb-1.5 rounded-xl bg-brand-ivory border border-brand-primary/15 flex items-start justify-between gap-2">
             <div class="min-w-0">
                 <div id="shiftMenuStaffDate" class="font-bold text-slate-900 truncate">Staff · Date</div>
@@ -652,21 +682,21 @@
 
     <!-- Modal: Manual Week-by-Week Duty Schedule (In-Charge Draft & Admin) -->
     <div id="weeklyPlannerModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-6xl w-full overflow-hidden border border-brand-primary/20 max-h-[92vh] flex flex-col">
+        <div class="bg-white rounded-xl sm:rounded-2xl shadow-2xl max-w-6xl w-full overflow-hidden border border-brand-primary/20 max-h-[94dvh] sm:max-h-[92vh] flex flex-col">
             <!-- Modal Header -->
-            <div class="bg-brand-primary px-6 py-4 flex items-center justify-between text-white shrink-0">
-                <div class="flex items-center gap-3">
-                    <img data-brand-img="emblem" alt="55 Oaks" class="w-9 h-9 rounded-lg bg-brand-dark/40 p-0.5 object-contain">
-                    <div>
-                        <h2 class="text-base sm:text-lg font-bold leading-tight">Manual Week-by-Week Duty Schedule</h2>
-                        <p id="weeklyPlannerSubtitle" class="text-xs text-brand-soft/85 mt-0.5">Manually assign each staff member's pharmacy, shift &amp; weekly off week by week.</p>
+            <div class="bg-brand-primary px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between text-white shrink-0">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <img data-brand-img="emblem" alt="55 Oaks" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-brand-dark/40 p-0.5 object-contain shrink-0">
+                    <div class="min-w-0">
+                        <h2 class="text-sm sm:text-lg font-bold leading-tight">Manual Week-by-Week Duty Schedule</h2>
+                        <p id="weeklyPlannerSubtitle" class="text-[11px] sm:text-xs text-brand-soft/85 mt-0.5 leading-snug">Manually assign each staff member's pharmacy, shift &amp; weekly off week by week.</p>
                     </div>
                 </div>
-                <button id="closeWeeklyPlannerBtn" type="button" class="text-white/80 hover:text-white text-2xl font-bold px-2 leading-none">&times;</button>
+                <button id="closeWeeklyPlannerBtn" type="button" class="text-white/80 hover:text-white text-2xl font-bold px-2 leading-none shrink-0">&times;</button>
             </div>
 
             <!-- Manual Week-by-Week Staff Matrix -->
-            <div id="weeklyTabManualPanel" class="p-6 overflow-y-auto flex-1 flex flex-col gap-3">
+            <div id="weeklyTabManualPanel" class="p-3 sm:p-6 overflow-y-auto flex-1 flex flex-col gap-2.5 sm:gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-2">
                         <input type="text" id="manualMatrixSearch" placeholder="Search staff name..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs w-40 focus:outline-none focus:ring-2 focus:ring-brand-primary">
@@ -966,18 +996,18 @@
     </div>
 
     <!-- Modal: Admin Staff Report (Month-Wise, Date-Wise, All Saved Months & Chosen Staff) -->
-    <div id="staffReportModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-6xl w-full border border-brand-primary/20 max-h-[92vh] flex flex-col overflow-hidden">
+    <div id="staffReportModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-white rounded-xl sm:rounded-2xl shadow-2xl max-w-6xl w-full border border-brand-primary/20 max-h-[94dvh] sm:max-h-[92vh] flex flex-col overflow-hidden">
             <!-- Modal Header -->
-            <div class="report-no-print bg-brand-primary px-6 py-4 flex items-center justify-between text-white shrink-0">
-                <div class="flex items-center gap-3">
-                    <img data-brand-img="emblem" alt="55 Oaks" class="w-9 h-9 rounded-lg bg-brand-dark/40 p-0.5 object-contain">
-                    <div>
-                        <h2 class="text-base sm:text-lg font-bold leading-tight">Staff Duty &amp; Attendance Report</h2>
-                        <p class="text-xs text-brand-soft/85 mt-0.5">Month-wise, Date-wise &amp; All Saved Months reports for all staff or any chosen staff member.</p>
+            <div class="report-no-print bg-brand-primary px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between text-white shrink-0">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <img data-brand-img="emblem" alt="55 Oaks" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-brand-dark/40 p-0.5 object-contain shrink-0">
+                    <div class="min-w-0">
+                        <h2 class="text-sm sm:text-lg font-bold leading-tight">Staff Duty &amp; Attendance Report</h2>
+                        <p class="text-[11px] sm:text-xs text-brand-soft/85 mt-0.5 leading-snug">Month-wise, Date-wise &amp; All Saved Months reports for all staff or any chosen staff member.</p>
                     </div>
                 </div>
-                <button id="closeStaffReportBtn" type="button" class="text-white/80 hover:text-white text-2xl font-bold px-2 leading-none">&times;</button>
+                <button id="closeStaffReportBtn" type="button" class="text-white/80 hover:text-white text-2xl font-bold px-2 leading-none shrink-0">&times;</button>
             </div>
 
             <!-- Print-Only Branded Report Header -->
@@ -996,58 +1026,58 @@
             </div>
 
             <!-- Mode Tabs & Filters -->
-            <div class="report-no-print px-6 py-3 bg-slate-50 border-b border-slate-200 space-y-3 shrink-0">
+            <div class="report-no-print px-3.5 py-2.5 sm:px-6 sm:py-3 bg-slate-50 border-b border-slate-200 space-y-2 sm:space-y-3 shrink-0">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="inline-flex rounded-xl bg-slate-200/80 p-1 gap-1" id="staffReportModeTabs">
-                        <button type="button" data-report-mode="month" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-brand-primary text-white shadow-xs">Month-Wise</button>
-                        <button type="button" data-report-mode="date" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-700 hover:text-slate-900">Date-Wise</button>
-                        <button type="button" data-report-mode="all" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-700 hover:text-slate-900">All Months</button>
+                    <div class="inline-flex rounded-xl bg-slate-200/80 p-1 gap-1 w-full sm:w-auto justify-between sm:justify-start" id="staffReportModeTabs">
+                        <button type="button" data-report-mode="month" class="flex-1 sm:flex-none px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-brand-primary text-white shadow-xs whitespace-nowrap">Month-Wise</button>
+                        <button type="button" data-report-mode="date" class="flex-1 sm:flex-none px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-700 hover:text-slate-900 whitespace-nowrap">Date-Wise</button>
+                        <button type="button" data-report-mode="all" class="flex-1 sm:flex-none px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-700 hover:text-slate-900 whitespace-nowrap">All Months</button>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button id="exportStaffReportCsvBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow-xs">
+                    <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                        <button id="exportStaffReportCsvBtn" type="button" class="px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center justify-center gap-1.5 shadow-xs">
                             <span>⬇️ Export CSV</span>
                         </button>
-                        <button id="printStaffReportBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-brand-dark hover:bg-brand-hover text-brand-mint transition flex items-center gap-1.5 shadow-xs">
+                        <button id="printStaffReportBtn" type="button" class="px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold bg-brand-dark hover:bg-brand-hover text-brand-mint transition flex items-center justify-center gap-1.5 shadow-xs">
                             <span>🖨️ Print / PDF</span>
                         </button>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-end gap-3 text-xs">
+                <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-2 sm:gap-3 text-xs">
                     <!-- Month-Wise Inputs -->
-                    <div id="staffReportMonthControls" class="flex items-end gap-2">
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Month</label>
-                            <select id="staffReportMonthSelect" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-primary"></select>
+                    <div id="staffReportMonthControls" class="col-span-2 sm:col-span-1 grid grid-cols-2 sm:flex items-end gap-2">
+                        <div class="min-w-0">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5 sm:mb-1">Month</label>
+                            <select id="staffReportMonthSelect" class="w-full sm:w-auto px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-primary"></select>
                         </div>
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Year</label>
-                            <select id="staffReportYearSelect" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-primary"></select>
+                        <div class="min-w-0">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5 sm:mb-1">Year</label>
+                            <select id="staffReportYearSelect" class="w-full sm:w-auto px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-primary"></select>
                         </div>
                     </div>
 
                     <!-- Date-Wise Inputs -->
-                    <div id="staffReportDateControls" class="hidden flex items-end gap-2">
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">From Date</label>
-                            <input type="date" id="staffReportFromDate" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-primary">
+                    <div id="staffReportDateControls" class="hidden col-span-2 sm:col-span-1 grid grid-cols-2 sm:flex items-end gap-2">
+                        <div class="min-w-0">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5 sm:mb-1">From Date</label>
+                            <input type="date" id="staffReportFromDate" class="w-full sm:w-auto px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-primary">
                         </div>
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">To Date</label>
-                            <input type="date" id="staffReportToDate" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-primary">
+                        <div class="min-w-0">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5 sm:mb-1">To Date</label>
+                            <input type="date" id="staffReportToDate" class="w-full sm:w-auto px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-primary">
                         </div>
                     </div>
 
                     <!-- Chosen Staff -->
-                    <div class="min-w-[190px]">
-                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Chosen Staff</label>
-                        <select id="staffReportStaffSelect" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-primary"></select>
+                    <div class="min-w-0 sm:min-w-[190px]">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5 sm:mb-1">Chosen Staff</label>
+                        <select id="staffReportStaffSelect" class="w-full px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-primary"></select>
                     </div>
 
                     <!-- Pharmacy Filter -->
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Pharmacy Filter</label>
-                        <select id="staffReportDeptFilter" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-primary">
+                    <div class="min-w-0">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5 sm:mb-1">Pharmacy Filter</label>
+                        <select id="staffReportDeptFilter" class="w-full sm:w-auto px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-primary">
                             <option value="ALL">All Pharmacies</option>
                             <option value="Pharmacy Store">Pharmacy Store</option>
                             <option value="Pharmacy 1">Pharmacy 1</option>
@@ -1059,20 +1089,20 @@
             </div>
 
             <!-- Report Content -->
-            <div id="staffReportBody" class="flex-1 overflow-y-auto p-6 space-y-4 bg-white">
+            <div id="staffReportBody" class="flex-1 overflow-y-auto p-3 sm:p-6 space-y-3 sm:space-y-4 bg-white">
                 <!-- Populated dynamically by renderStaffReportModal() -->
             </div>
 
             <!-- Footer -->
-            <div class="report-no-print px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs shrink-0">
-                <span id="staffReportMetaNote" class="text-slate-500">Admin-only report</span>
-                <button id="closeStaffReportFooterBtn" type="button" class="px-4 py-1.5 rounded-xl font-semibold bg-slate-800 hover:bg-slate-700 text-white">Close Report</button>
+            <div class="report-no-print px-3.5 py-2.5 sm:px-6 sm:py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 text-xs shrink-0">
+                <span id="staffReportMetaNote" class="text-[11px] sm:text-xs text-slate-500 min-w-0 truncate">Admin-only report</span>
+                <button id="closeStaffReportFooterBtn" type="button" class="px-3.5 sm:px-4 py-1.5 rounded-xl font-semibold bg-slate-800 hover:bg-slate-700 text-white shrink-0">Close Report</button>
             </div>
         </div>
     </div>
 
     <!-- Notification Toast -->
-    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 no-print">
+    <div id="toastNotification" class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-sm z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 text-center sm:text-left no-print">
         Action completed
     </div>
 
@@ -2159,14 +2189,14 @@
                 document.getElementById('adminSessionLabel').textContent = `Logged in as: ${state.adminName} (${isAdmin ? 'Admin' : 'In-Charge'})`;
                 if (actionBarModeBadge) {
                     if (isAdmin) {
-                        adminActionBar.className = 'sticky top-0 z-40 bg-amber-50 border-b-2 border-amber-400 shadow-md no-print';
-                        actionBarModeBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 whitespace-nowrap';
+                        adminActionBar.className = 'lg:sticky lg:top-0 z-40 bg-amber-50 border-b-2 border-amber-400 shadow-md no-print';
+                        actionBarModeBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-amber-500 text-slate-950 whitespace-nowrap';
                         actionBarModeBadge.textContent = state.monthStatus === 'PENDING_APPROVAL'
                             ? '⏳ ADMIN APPROVAL REVIEW'
                             : '✏️ ADMIN EDIT MODE';
                     } else {
-                        adminActionBar.className = 'sticky top-0 z-40 bg-teal-50 border-b-2 border-teal-500 shadow-md no-print';
-                        actionBarModeBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-brand-primary text-white whitespace-nowrap';
+                        adminActionBar.className = 'lg:sticky lg:top-0 z-40 bg-teal-50 border-b-2 border-teal-500 shadow-md no-print';
+                        actionBarModeBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-brand-primary text-white whitespace-nowrap';
                         actionBarModeBadge.textContent = '✏️ IN-CHARGE EDIT MODE ACTIVE';
                     }
                 }
@@ -2181,8 +2211,8 @@
                     }
                 }
 
-                adminToggleBtn.className = 'bg-brand-dark hover:bg-brand-hover text-white border border-brand-mint/30 text-sm font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm';
-                adminToggleBtnText.textContent = isAdmin ? 'Exit Admin Mode' : 'Logout In-Charge';
+                adminToggleBtn.className = 'bg-brand-dark hover:bg-brand-hover text-white border border-brand-mint/30 text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm w-full sm:w-auto whitespace-nowrap';
+                adminToggleBtnText.textContent = isAdmin ? 'Exit Admin' : 'Logout In-Charge';
 
                 if (state.hasUnsavedChanges) {
                     statusBadge.classList.remove('hidden');
@@ -2277,11 +2307,11 @@
                 unsavedIndicator.classList.add('hidden');
 
                 if (isIncharge) {
-                    adminToggleBtn.className = 'bg-brand-dark hover:bg-brand-hover text-white border border-brand-mint/30 text-sm font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm';
+                    adminToggleBtn.className = 'bg-brand-dark hover:bg-brand-hover text-white border border-brand-mint/30 text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm w-full sm:w-auto whitespace-nowrap';
                     adminToggleBtnText.textContent = 'Logout In-Charge';
                 } else {
-                    adminToggleBtn.className = 'bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm';
-                    adminToggleBtnText.textContent = 'In-Charge / Admin Login';
+                    adminToggleBtn.className = 'bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm w-full sm:w-auto whitespace-nowrap';
+                    adminToggleBtnText.textContent = 'Login';
                 }
 
                 if (state.monthStatus === 'APPROVED') {
@@ -2992,8 +3022,8 @@
             weekRowHTML += `<th colspan="${canRemoveStaff ? 6 : 5}" class="bg-slate-200/70 py-1 px-2 text-center border-l border-slate-300">${activeWeekObj ? activeWeekObj.shortLabel : 'Month'} Attendance</th></tr>`;
 
             let headHTML = weekRowHTML + `<tr>
-                <th class="sticky-col-1 bg-slate-100 py-2 px-3 border-r border-slate-300 min-w-[145px]">Staff Name</th>
-                <th class="sticky-col-2 bg-slate-100 py-2 px-2.5 border-r border-slate-300 min-w-[130px]">${activeWeekObj ? activeWeekObj.label + ' Counter' : 'Home & Weekly'}</th>`;
+                <th class="sticky-col-1 bg-slate-100 py-2 px-2 sm:px-3 border-r border-slate-300 min-w-[98px] sm:min-w-[145px]">Staff Name</th>
+                <th class="sticky-col-2 bg-slate-100 py-2 px-2 sm:px-2.5 border-r border-slate-300 min-w-[118px] sm:min-w-[130px]">${activeWeekObj ? activeWeekObj.label + ' Counter' : 'Home & Weekly'}</th>`;
 
             visibleDays.forEach(d => {
                 const dateObj = new Date(year, month, d);
@@ -3065,7 +3095,7 @@
                         : `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-700">${member.dept}</span>${weeklyBadges}`);
 
                 bodyHTML += `<tr class="bg-white hover:bg-slate-50/90 transition-colors">
-                    <td class="sticky-col-1 py-1.5 px-3 font-semibold text-slate-800 border-r border-slate-300 whitespace-nowrap">${member.name}</td>
+                    <td class="sticky-col-1 py-1.5 px-2 sm:px-3 font-semibold text-slate-800 border-r border-slate-300 whitespace-nowrap">${member.name}</td>
                     <td class="sticky-col-2 py-1.5 px-2 text-slate-600 border-r border-slate-300 whitespace-nowrap">
                         ${deptCellHTML}
                     </td>`;
@@ -3545,7 +3575,7 @@
             menu.classList.remove('hidden');
 
             const menuW = menu.offsetWidth || 288;
-            const menuH = Math.min(menu.offsetHeight || 420, window.innerHeight * 0.84);
+            const menuH = Math.min(menu.offsetHeight || 420, window.innerHeight * 0.80);
             let rawX = event && event.clientX ? event.clientX : 0;
             let rawY = event && event.clientY ? event.clientY : 0;
             if (triggerEl && typeof triggerEl.getBoundingClientRect === 'function' && (!event || event.type === 'click' || !rawX || !rawY)) {
@@ -3553,7 +3583,9 @@
                 rawX = rect.left;
                 rawY = rect.bottom + 4;
             }
-            const x = Math.max(8, Math.min(rawX, window.innerWidth - menuW - 8));
+            const x = window.innerWidth < 480
+                ? Math.max(8, Math.round((window.innerWidth - menuW) / 2))
+                : Math.max(8, Math.min(rawX, window.innerWidth - menuW - 8));
             let y = rawY;
             if (y + menuH > window.innerHeight - 8 && triggerEl && typeof triggerEl.getBoundingClientRect === 'function') {
                 const rect = triggerEl.getBoundingClientRect();
@@ -5337,7 +5369,7 @@
                                         <td class="py-1.5 px-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(r.dateLabel)}</td>
                                         <td class="py-1.5 px-2 ${r.weekday === 'Sun' ? 'text-rose-600 font-bold' : 'text-slate-600'}">${escapeHtml(r.weekday)}</td>
                                         ${showStaffCol ? `<td class="py-1.5 px-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.name)}</td>` : ''}
-                                        <td class="py-1.5 px-3"><span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${DEPT_PILL_STYLES[r.dept] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(r.dept)}</span></td>
+                                        <td class="py-1.5 px-3 whitespace-nowrap"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-md border text-[11px] font-semibold ${DEPT_PILL_STYLES[r.dept] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(r.dept)}</span></td>
                                         <td class="py-1.5 px-3 ${r.reason ? 'text-slate-800 font-medium' : 'text-slate-400 italic'}">${escapeHtml(r.reason || 'Not specified')}</td>
                                     </tr>`).join('')}
                                 </tbody>
@@ -5486,7 +5518,7 @@
                                         ${st.logs.map(row => `<tr class="${row.shift === 'EL' ? 'bg-rose-50/40' : ''}">
                                             <td class="py-1.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(row.dateLabel)}</td>
                                             <td class="py-1.5 px-2 ${row.weekday === 'Sun' ? 'text-rose-600 font-bold' : 'text-slate-600'}">${escapeHtml(row.weekday)}</td>
-                                            <td class="py-1.5 px-3"><span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${DEPT_PILL_STYLES[row.dept] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(row.dept)}</span></td>
+                                            <td class="py-1.5 px-3 whitespace-nowrap"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-md border text-[11px] font-semibold ${DEPT_PILL_STYLES[row.dept] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(row.dept)}</span></td>
                                             <td class="rep-num py-1.5 px-2 text-center">${row.shift ? `<span class="px-2 py-0.5 rounded font-bold shift-${row.shift}">${row.shift}</span>` : '<span class="text-slate-400">—</span>'}</td>
                                             <td class="py-1.5 px-3 text-slate-600">${escapeHtml(row.timing)}</td>
                                             <td class="py-1.5 px-3 ${row.reason ? 'text-rose-800 font-medium' : 'text-slate-400'}">${escapeHtml(row.reason || '—')}</td>
