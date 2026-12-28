@@ -399,6 +399,9 @@
                 <button id="saveAndLockBtn" class="hidden bg-brand-primary hover:bg-brand-hover text-white text-xs font-bold px-4 py-2 sm:py-1.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1 w-full sm:w-auto">
                     <span>✅ Admin Approve &amp; Lock Schedule</span>
                 </button>
+                <button id="openAdminResetBtn" type="button" title="Reset current month or all saved months (requires Admin passcode)" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-xs font-bold px-3 py-1.5 rounded-xl transition whitespace-nowrap flex-1 sm:flex-none">
+                    🔄 Reset
+                </button>
             </div>
         </div>
     </div>
@@ -993,6 +996,57 @@
             </div>
             <div class="mt-4 flex justify-end">
                 <button id="closeAuditLogFooterBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white">Close Log</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Admin Passcode-Protected Reset -->
+    <div id="adminResetModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-rose-200 max-h-[92dvh] overflow-y-auto">
+            <div class="bg-rose-700 text-white px-5 py-3.5 rounded-t-2xl flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-bold leading-tight">🔄 Admin Reset</h2>
+                    <p class="text-[11px] text-rose-100 mt-0.5">Verify Admin passcode to activate reset.</p>
+                </div>
+                <button id="closeAdminResetBtn" type="button" class="text-rose-100 hover:text-white text-2xl font-bold leading-none px-1">&times;</button>
+            </div>
+            <div class="p-4 sm:p-5 space-y-3.5 text-xs">
+                <div class="space-y-2">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Select Reset Scope</div>
+                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-rose-300 bg-slate-50/70 cursor-pointer transition">
+                        <input type="radio" name="adminResetScope" value="month" checked class="mt-0.5 accent-rose-600">
+                        <div>
+                            <div class="font-bold text-slate-900">Reset Current Month (<span id="resetCurrentMonthLabel">January 2027</span>)</div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">Clears this month&apos;s saved schedule, unpublishes it from Staff View, and reopens it fresh for Pharmacy In-Charge to manually schedule &amp; submit again.</div>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-rose-200 hover:border-rose-400 bg-rose-50/60 cursor-pointer transition">
+                        <input type="radio" name="adminResetScope" value="all" class="mt-0.5 accent-rose-600">
+                        <div>
+                            <div class="font-bold text-rose-900">Full Reset (All Saved Months)</div>
+                            <div class="text-[11px] text-rose-800/90 mt-0.5">Deletes every saved month in cloud storage and resets the app to a fresh blank start from January 2027. Passcodes are preserved.</div>
+                        </div>
+                    </label>
+                </div>
+
+                <label class="flex items-center gap-2 px-1 py-0.5 text-slate-700 font-medium cursor-pointer">
+                    <input type="checkbox" id="adminResetClearAuditChk" class="accent-rose-600 rounded">
+                    <span>Also clear previous Update History entries</span>
+                </label>
+
+                <div>
+                    <label for="adminResetPinInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Admin Passcode</label>
+                    <input type="password" id="adminResetPinInput" inputmode="numeric" autocomplete="off" placeholder="Enter Admin passcode" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-rose-500">
+                </div>
+
+                <div class="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 font-medium">
+                    This action updates cloud storage immediately and cannot be undone.
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <button id="cancelAdminResetBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Cancel</button>
+                    <button id="confirmAdminResetBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs">Activate Reset</button>
+                </div>
             </div>
         </div>
     </div>
@@ -2031,6 +2085,7 @@
             const auditLogBtn = document.getElementById('openAuditLogBtn');
             const elBtn = document.getElementById('openEmergencyLeaveBtn');
             const clearBlankBtn = document.getElementById('clearBlankBtn');
+            const openAdminResetBtn = document.getElementById('openAdminResetBtn');
             const modeInstruction = document.getElementById('modeInstructionText');
             const unsavedIndicator = document.getElementById('unsavedIndicator');
             const monthSelectEl = document.getElementById('monthSelect');
@@ -2160,6 +2215,7 @@
                 clearBlankBtn.title = (isAdmin && state.monthStatus !== 'DRAFT')
                     ? 'Clear schedule, unpublish from Staff View, and reopen this month for Pharmacy In-Charge scheduling & approval requisition'
                     : 'Clear all shift cells for this month to blank';
+                if (openAdminResetBtn) openAdminResetBtn.classList.toggle('hidden', !isAdmin);
                 addStaffBtn.classList.toggle('hidden', !isAdmin);
 
                 const manualWeeklyBtn = document.getElementById('openManualWeeklyBtn');
@@ -2296,6 +2352,7 @@
                 addStaffBtn.classList.add('hidden');
                 elBtn.classList.add('hidden');
                 clearBlankBtn.classList.add('hidden');
+                if (openAdminResetBtn) openAdminResetBtn.classList.add('hidden');
                 unsavedIndicator.classList.add('hidden');
 
                 if (isIncharge) {
@@ -4589,6 +4646,115 @@
                 state.hasUnsavedChanges = true;
                 renderSchedule();
                 showToast('Calendar cleared to blank');
+            });
+
+            // Admin Passcode-Protected Reset Modal (Reset Current Month or Full App Reset)
+            const adminResetModal = document.getElementById('adminResetModal');
+            const adminResetPinInput = document.getElementById('adminResetPinInput');
+            const adminResetClearAuditChk = document.getElementById('adminResetClearAuditChk');
+            const resetCurrentMonthLabel = document.getElementById('resetCurrentMonthLabel');
+            const confirmAdminResetBtn = document.getElementById('confirmAdminResetBtn');
+            let resetInProgress = false;
+
+            function openAdminResetModal() {
+                if (state.authRole !== 'admin') return;
+                if (resetCurrentMonthLabel) resetCurrentMonthLabel.textContent = `${MONTHS[state.month]} ${state.year}`;
+                const monthRadio = document.querySelector('input[name="adminResetScope"][value="month"]');
+                if (monthRadio) monthRadio.checked = true;
+                if (adminResetClearAuditChk) adminResetClearAuditChk.checked = false;
+                if (adminResetPinInput) adminResetPinInput.value = '';
+                adminResetModal.classList.remove('hidden');
+                setTimeout(() => adminResetPinInput && adminResetPinInput.focus(), 50);
+            }
+
+            async function handleAdminReset() {
+                if (state.authRole !== 'admin' || resetInProgress) return;
+                const scopeEl = document.querySelector('input[name="adminResetScope"]:checked');
+                const scope = scopeEl ? scopeEl.value : 'month';
+                const clearAudit = Boolean(adminResetClearAuditChk && adminResetClearAuditChk.checked);
+                const enteredPin = (adminResetPinInput ? adminResetPinInput.value : '').trim();
+                if (!enteredPin) {
+                    showToast('Please enter the Admin passcode to reset');
+                    adminResetPinInput && adminResetPinInput.focus();
+                    return;
+                }
+
+                resetInProgress = true;
+                const prevText = confirmAdminResetBtn.textContent;
+                confirmAdminResetBtn.disabled = true;
+                confirmAdminResetBtn.textContent = 'Resetting…';
+                setCloudSyncStatus('saving');
+                try {
+                    const resetRes = await supabaseRest('/rest/v1/rpc/roster_reset', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            p_pin: enteredPin,
+                            p_scope: scope,
+                            p_year: scope === 'month' ? state.year : null,
+                            p_month: scope === 'month' ? state.month : null,
+                            p_clear_audit: clearAudit,
+                            p_actor: state.adminName || 'Administrator'
+                        })
+                    });
+
+                    if (scope === 'all') {
+                        const removeKeys = [];
+                        for (let i = 0; i < localStorage.length; i++) {
+                            const k = localStorage.key(i);
+                            if (k && k.startsWith(STORAGE_KEYS.MONTH_PREFIX)) removeKeys.push(k);
+                        }
+                        removeKeys.forEach(k => { try { localStorage.removeItem(k); } catch {} });
+                        cloudMonthsCache.clear();
+                        cloudSession.openDraftMonth = null;
+                        const def = getDefaultCurrentMonth();
+                        state.year = def.year;
+                        state.month = def.month;
+                    } else {
+                        const mKey = getMonthStorageKey(state.year, state.month);
+                        cloudMonthsCache.delete(mKey);
+                        try { localStorage.removeItem(mKey); } catch {}
+                        cloudSession.openDraftMonth = (resetRes && resetRes.open_draft_month) || `${state.year}-${state.month}`;
+                    }
+
+                    await syncWorkspaceFromCloud('admin', cloudSession.pin || enteredPin);
+                    loadMonthSchedule(state.year, state.month);
+                    const noteInput = document.getElementById('adminSaveNoteInput');
+                    if (noteInput) noteInput.value = '';
+                    adminResetPinInput.value = '';
+                    adminResetModal.classList.add('hidden');
+                    renderSchedule();
+                    setCloudSyncStatus('synced');
+
+                    showToast(scope === 'all'
+                        ? 'Full app reset completed — all saved months cleared!'
+                        : `${MONTHS[state.month]} ${state.year} reset & reopened for Pharmacy In-Charge scheduling!`);
+                } catch (err) {
+                    const msg = String((err && err.message) || '');
+                    if (/invalid admin passcode|unauthorized|42501/i.test(msg)) {
+                        setCloudSyncStatus('synced');
+                        showToast('Incorrect Admin passcode — reset cancelled');
+                        adminResetPinInput && adminResetPinInput.select();
+                    } else {
+                        setCloudSyncStatus('error', '● Reset Failed');
+                        showToast(`Reset failed: ${msg || 'Check connection & retry'}`);
+                    }
+                } finally {
+                    resetInProgress = false;
+                    confirmAdminResetBtn.disabled = false;
+                    confirmAdminResetBtn.textContent = prevText;
+                }
+            }
+
+            if (openAdminResetBtn) openAdminResetBtn.addEventListener('click', openAdminResetModal);
+            document.getElementById('closeAdminResetBtn').addEventListener('click', () => adminResetModal.classList.add('hidden'));
+            document.getElementById('cancelAdminResetBtn').addEventListener('click', () => adminResetModal.classList.add('hidden'));
+            confirmAdminResetBtn.addEventListener('click', handleAdminReset);
+            adminResetPinInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') handleAdminReset();
+            });
+            adminResetModal.addEventListener('click', (e) => {
+                if (e.target === adminResetModal) adminResetModal.classList.add('hidden');
             });
 
             // Emergency Leave Modal Controls (Admin / In-Charge Only)
