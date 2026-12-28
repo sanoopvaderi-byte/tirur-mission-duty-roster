@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#144937">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -42,7 +42,20 @@
     <!-- Google Fonts: Inter & Libre Baskerville -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
     <style>
+        html {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: clip;
+            touch-action: pan-y;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+        }
         body {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: clip;
+            overscroll-behavior-x: none;
+            touch-action: pan-y;
             font-family: 'Inter', sans-serif;
             background-color: #f6f9f7;
             color: #0f172a;
@@ -95,15 +108,31 @@
         }
 
         /* Mobile App View Optimizations */
-        button, select, input {
+        button, select, input, a, label {
             touch-action: manipulation;
             -webkit-tap-highlight-color: transparent;
         }
-        .roster-scroll {
+        .roster-scroll, .overflow-x-auto {
             -webkit-overflow-scrolling: touch;
+            touch-action: pan-x pan-y;
+            overscroll-behavior-x: contain;
         }
         footer {
             padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+        }
+        @media (max-width: 767px) {
+            /* Prevent iOS/Android auto-zoom when tapping inputs or dropdowns */
+            input:not([type="checkbox"]):not([type="radio"]),
+            select,
+            textarea {
+                font-size: 16px !important;
+                line-height: 1.25;
+            }
+            header > div,
+            main {
+                padding-left: max(0.75rem, env(safe-area-inset-left));
+                padding-right: max(0.75rem, env(safe-area-inset-right));
+            }
         }
         @media (max-width: 639px) {
             /* Keep only Staff Name pinned on phones so 5-6 day columns fit side-by-side */
@@ -130,6 +159,10 @@
             @page {
                 size: A4 landscape;
                 margin: 6mm;
+            }
+            html, body {
+                overflow: visible !important;
+                touch-action: auto !important;
             }
             body {
                 background-color: #ffffff !important;
@@ -524,10 +557,10 @@
                     </div>
                 </div>
                 <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full md:w-auto">
-                    <div class="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
-                        <button id="prevAvailDayBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition shrink-0" title="Previous Day">&larr; Prev</button>
-                        <select id="availDaySelect" class="flex-1 sm:flex-none min-w-0 px-2.5 sm:px-3 py-1.5 rounded-xl border border-brand-primary/30 bg-brand-ivory text-brand-dark text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-primary cursor-pointer"></select>
-                        <button id="nextAvailDayBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition shrink-0" title="Next Day">Next &rarr;</button>
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+                        <button id="prevAvailDayBtn" type="button" class="order-2 sm:order-1 flex-1 sm:flex-none px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition shrink-0" title="Previous Day">&larr; Prev</button>
+                        <select id="availDaySelect" class="order-1 sm:order-2 w-full sm:w-auto sm:flex-none min-w-0 px-2.5 sm:px-3 py-1.5 rounded-xl border border-brand-primary/30 bg-brand-ivory text-brand-dark text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-primary cursor-pointer"></select>
+                        <button id="nextAvailDayBtn" type="button" class="order-3 flex-1 sm:flex-none px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition shrink-0" title="Next Day">Next &rarr;</button>
                     </div>
                     <button id="toggleAvailDetailsBtn" type="button" aria-expanded="true" class="w-full sm:w-auto sm:ml-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold transition cursor-pointer">
                         Hide Staff Names
@@ -4180,6 +4213,14 @@
 
         // Event Listeners Setup
         document.addEventListener('DOMContentLoaded', () => {
+            // Keep mobile app view locked to display width (block pinch-to-zoom)
+            if (window.matchMedia && window.matchMedia('(max-width: 1024px)').matches) {
+                document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+                document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+                document.addEventListener('touchmove', (e) => {
+                    if (e.touches && e.touches.length > 1) e.preventDefault();
+                }, { passive: false });
+            }
             hydrateBrandAssets();
 
             // One-time clean local cache reset (never clears Supabase cloud data)
