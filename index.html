@@ -3,13 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#0c3129">
+    <meta name="theme-color" content="#144937">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="TMH Roster">
+    <meta name="application-name" content="TMH Roster">
+    <meta property="og:title" content="Tirur Mission Hospital — Duty Roster">
+    <meta property="og:description" content="Official Pharmacy Duty Schedule &amp; Attendance Portal powered by MED TECH by 55 OAKS.">
+    <meta property="og:image" content="https://sanoopvaderi-byte.github.io/tirur-mission-duty-roster/icon-512.png">
     <title>Tirur Mission Hospital — Monthly Duty Schedule | MED TECH by 55 OAKS</title>
-    <link id="brandFavicon" rel="icon" type="image/png" href="">
+    <link id="brandFavicon" rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -1121,7 +1128,7 @@
 
         function hydrateBrandAssets() {
             const favicon = document.getElementById('brandFavicon');
-            if (favicon && BRAND_ASSETS.emblem) {
+            if (favicon && !favicon.getAttribute('href') && BRAND_ASSETS.emblem) {
                 favicon.href = BRAND_ASSETS.emblem;
             }
             document.querySelectorAll('img[data-brand-img]').forEach(img => {
