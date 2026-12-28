@@ -1761,8 +1761,8 @@
             const key = getMonthStorageKey(year, month);
             const timestamp = formatTimestamp();
             const targetStatus = nextStatus || 'DRAFT';
-            const submittedAt = targetStatus === 'PENDING_APPROVAL' ? timestamp : (targetStatus === 'APPROVED' ? state.submittedAt : state.submittedAt);
-            const submittedBy = targetStatus === 'PENDING_APPROVAL' ? actorUser : state.submittedBy;
+            const submittedAt = targetStatus === 'PENDING_APPROVAL' ? timestamp : (targetStatus === 'DRAFT' ? null : state.submittedAt);
+            const submittedBy = targetStatus === 'PENDING_APPROVAL' ? actorUser : (targetStatus === 'DRAFT' ? null : state.submittedBy);
             const submittedNote = targetStatus === 'PENDING_APPROVAL'
                 ? (noteText || 'Week Offs & duty schedule submitted by Pharmacy In-Charge for Admin approval')
                 : (targetStatus === 'DRAFT' ? null : state.submittedNote);
@@ -2157,6 +2157,9 @@
                 adminActionBar.classList.remove('hidden');
                 elBtn.classList.remove('hidden');
                 clearBlankBtn.classList.remove('hidden');
+                clearBlankBtn.title = (isAdmin && state.monthStatus !== 'DRAFT')
+                    ? 'Clear schedule, unpublish from Staff View, and reopen this month for Pharmacy In-Charge scheduling & approval requisition'
+                    : 'Clear all shift cells for this month to blank';
                 addStaffBtn.classList.toggle('hidden', !isAdmin);
 
                 const manualWeeklyBtn = document.getElementById('openManualWeeklyBtn');
@@ -4546,8 +4549,42 @@
             });
 
             // Clear Month (Blank) Button
-            document.getElementById('clearBlankBtn').addEventListener('click', () => {
+            // When Admin clears an Approved or Pending month, persist blank DRAFT to cloud & reopen it for In-Charge scheduling/requisition
+            document.getElementById('clearBlankBtn').addEventListener('click', async () => {
                 if (!canCurrentUserEdit()) return;
+                const isAdminClearingLocked = state.authRole === 'admin' && state.monthStatus !== 'DRAFT';
+                if (isAdminClearingLocked) {
+                    const monthLabel = `${MONTHS[state.month]} ${state.year}`;
+                    const statusLabel = state.monthStatus === 'APPROVED' ? 'approved' : 'pending approval';
+                    const confirmed = confirm(`Clear the ${statusLabel} ${monthLabel} schedule?\n\nThis will clear all shifts to blank, unpublish ${monthLabel} from Staff View, and reopen it for Pharmacy In-Charge to manually set the schedule and send an approval requisition again.`);
+                    if (!confirmed) return;
+
+                    const clearBtn = document.getElementById('clearBlankBtn');
+                    const prevText = clearBtn.textContent;
+                    clearBtn.disabled = true;
+                    clearBtn.textContent = 'Clearing…';
+                    const prevStaff = state.staff;
+                    const prevUnsaved = state.hasUnsavedChanges;
+                    try {
+                        state.staff = buildBlankStaffList(state.year, state.month);
+                        const noteInput = document.getElementById('adminSaveNoteInput');
+                        const note = (noteInput && noteInput.value.trim()) || `Cleared ${statusLabel} schedule & reopened for Pharmacy In-Charge manual scheduling and approval requisition`;
+                        const ok = await persistMonthSchedule(state.year, state.month, state.adminName, note, true, 'DRAFT', { setOpenDraft: true, value: `${state.year}-${state.month}` });
+                        if (!ok) {
+                            state.staff = prevStaff;
+                            state.hasUnsavedChanges = prevUnsaved;
+                            renderSchedule();
+                            return;
+                        }
+                        if (noteInput) noteInput.value = '';
+                        renderSchedule();
+                        showToast(`${monthLabel} cleared & reopened for Pharmacy In-Charge to manually set schedule and send for Admin approval`);
+                    } finally {
+                        clearBtn.disabled = false;
+                        clearBtn.textContent = prevText;
+                    }
+                    return;
+                }
                 state.staff = buildBlankStaffList(state.year, state.month);
                 state.hasUnsavedChanges = true;
                 renderSchedule();
