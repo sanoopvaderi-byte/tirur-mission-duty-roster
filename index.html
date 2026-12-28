@@ -1673,6 +1673,7 @@
                 member.shifts = {};
                 member.dayDepts = {};
                 member.manualOffs = {};
+                member.leaveReasons = {};
                 for (let d = 1; d <= daysInMonth; d++) {
                     member.shifts[d] = '';
                 }
@@ -3451,6 +3452,9 @@
         // Assign a Shift to a Member on a Given Day and Auto-Mark Next Day as Night Off (NO) for Night Duty (N)
         function assignMemberShiftWithNightOff(member, day, newShift) {
             member.shifts[day] = newShift;
+            if (newShift !== 'EL' && newShift !== 'L' && member.leaveReasons && member.leaveReasons[day]) {
+                delete member.leaveReasons[day];
+            }
             const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
             if (newShift === 'N' && day < daysInMonth) {
                 const nextShift = member.shifts[day + 1];
@@ -4645,6 +4649,9 @@
                     member.shifts[d] = leaveCode;
                     if (!member.manualOffs) member.manualOffs = {};
                     member.manualOffs[d] = leaveCode;
+                    if (!member.leaveReasons) member.leaveReasons = {};
+                    if (reason) member.leaveReasons[d] = reason;
+                    else delete member.leaveReasons[d];
                 }
 
                 state.selectedAvailDay = fromDay;
@@ -4657,7 +4664,7 @@
                 renderSchedule();
                 showToast(state.authRole === 'incharge'
                     ? `${leaveCode} marked for ${member.name}. Click Send Approval Requisition to submit.`
-                    : `${leaveCode} marked for ${member.name}. Click ${state.monthStatus === 'APPROVED' ? 'Save Approved Edits' : 'Admin Approve & Lock'} to confirm.`);
+                    : `${leaveCode} marked for ${member.name}. Click ${state.monthStatus === 'APPROVED' ? 'Save Changes' : 'Admin Approve & Lock'} to confirm.`);
             });
 
             // Manual Week-by-Week Duty Schedule Controls (In-Charge Draft & Admin)
@@ -5166,6 +5173,7 @@
                     WO: 0, NO: 0, L: 0, EL: 0, blank: 0,
                     deptsWorked: {},
                     monthMap: {},
+                    elDates: [],
                     logs: []
                 };
             }
@@ -5214,6 +5222,7 @@
 
                 const statsByStaff = new Map();
                 const overallMonthTotals = new Map();
+                const emergencyLeaveRows = [];
                 let totalEntries = 0;
 
                 datasets.forEach(ds => {
@@ -5234,16 +5243,21 @@
                             const shift = (member.shifts && member.shifts[d]) ? member.shifts[d] : '';
                             const effDept = getEffectiveDeptForDay(member, d);
                             if (deptFilt !== 'ALL' && effDept !== deptFilt) continue;
+                            const savedReason = (member.leaveReasons && member.leaveReasons[d]) ? String(member.leaveReasons[d]).trim() : '';
 
                             totalEntries++;
                             if (!st.monthMap[mKey]) {
-                                st.monthMap[mKey] = { label: mLabel, duty: 0, M: 0, S1: 0, S2: 0, S3: 0, N: 0, WO: 0, NO: 0, leave: 0, blank: 0 };
+                                st.monthMap[mKey] = { label: mLabel, duty: 0, M: 0, S1: 0, S2: 0, S3: 0, N: 0, WO: 0, NO: 0, L: 0, EL: 0, blank: 0 };
                             }
                             if (!overallMonthTotals.has(mKey)) {
-                                overallMonthTotals.set(mKey, { label: mLabel, duty: 0, WO: 0, NO: 0, leave: 0, N: 0 });
+                                overallMonthTotals.set(mKey, { label: mLabel, duty: 0, WO: 0, NO: 0, L: 0, EL: 0, N: 0 });
                             }
                             const mm = st.monthMap[mKey];
                             const om = overallMonthTotals.get(mKey);
+
+                            const dateLabel = `${d} ${MONTHS[ds.month].slice(0, 3)} ${ds.year}`;
+                            const weekday = WEEKDAYS[new Date(ds.year, ds.month, d).getDay()];
+                            const iso = formatIsoDate(ds.year, ds.month, d);
 
                             if (!shift) {
                                 st.blank++;
@@ -5253,9 +5267,22 @@
                             } else if (shift === 'NO') {
                                 st.NO++; mm.NO++; om.NO++;
                             } else if (shift === 'L') {
-                                st.L++; mm.leave++; om.leave++;
+                                st.L++; mm.L++; om.L++;
                             } else if (shift === 'EL') {
-                                st.EL++; mm.leave++; om.leave++;
+                                st.EL++; mm.EL++; om.EL++;
+                                const elEntry = {
+                                    dayKey,
+                                    iso,
+                                    dateLabel,
+                                    weekday,
+                                    monthLabel: mLabel,
+                                    name: member.name,
+                                    homeDept: member.dept,
+                                    dept: effDept,
+                                    reason: savedReason
+                                };
+                                st.elDates.push(elEntry);
+                                emergencyLeaveRows.push(elEntry);
                             } else {
                                 st.duty++; mm.duty++; om.duty++;
                                 if (st[shift] !== undefined) st[shift]++;
@@ -5268,16 +5295,56 @@
                                 year: ds.year,
                                 month: ds.month,
                                 day: d,
-                                iso: formatIsoDate(ds.year, ds.month, d),
-                                dateLabel: `${d} ${MONTHS[ds.month].slice(0, 3)} ${ds.year}`,
-                                weekday: WEEKDAYS[new Date(ds.year, ds.month, d).getDay()],
+                                iso,
+                                dateLabel,
+                                weekday,
                                 dept: effDept,
                                 shift,
-                                timing: REPORT_SHIFT_LABELS[shift] || shift
+                                timing: REPORT_SHIFT_LABELS[shift] || shift,
+                                reason: (shift === 'EL' || shift === 'L') ? savedReason : ''
                             });
                         }
                     });
                 });
+                emergencyLeaveRows.sort((a, b) => (a.dayKey - b.dayKey) || a.name.localeCompare(b.name));
+
+                const buildElDetailsCardHtml = (rows, showStaffCol) => {
+                    if (!rows.length) {
+                        return `<div class="rounded-xl border border-rose-200/80 bg-rose-50/40 px-4 py-3 text-xs text-slate-600 flex items-center gap-2">
+                            <span class="font-bold text-rose-700">Emergency Leave (EL) Details:</span>
+                            <span>No Emergency Leave (EL) recorded for this period.</span>
+                        </div>`;
+                    }
+                    const uniqueStaff = new Set(rows.map(r => r.name.toLowerCase())).size;
+                    return `<div class="rounded-xl border border-rose-300 overflow-hidden">
+                        <div class="px-3.5 py-2 bg-rose-50 border-b border-rose-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-bold text-rose-900">Emergency Leave (EL) Details (${rows.length} day${rows.length === 1 ? '' : 's'})</span>
+                            <span class="text-[11px] font-semibold text-rose-700">${uniqueStaff} staff affected</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse text-xs">
+                                <thead class="bg-white border-b border-rose-100 text-rose-900/80">
+                                    <tr>
+                                        <th class="py-2 px-3 text-left">Date</th>
+                                        <th class="py-2 px-2 text-left">Day</th>
+                                        ${showStaffCol ? '<th class="py-2 px-3 text-left">Staff Name</th>' : ''}
+                                        <th class="py-2 px-3 text-left">Pharmacy</th>
+                                        <th class="py-2 px-3 text-left">Reason / Note</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-rose-100 bg-white">
+                                    ${rows.map(r => `<tr class="hover:bg-rose-50/40">
+                                        <td class="py-1.5 px-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(r.dateLabel)}</td>
+                                        <td class="py-1.5 px-2 ${r.weekday === 'Sun' ? 'text-rose-600 font-bold' : 'text-slate-600'}">${escapeHtml(r.weekday)}</td>
+                                        ${showStaffCol ? `<td class="py-1.5 px-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.name)}</td>` : ''}
+                                        <td class="py-1.5 px-3"><span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${DEPT_PILL_STYLES[r.dept] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(r.dept)}</span></td>
+                                        <td class="py-1.5 px-3 ${r.reason ? 'text-slate-800 font-medium' : 'text-slate-400 italic'}">${escapeHtml(r.reason || 'Not specified')}</td>
+                                    </tr>`).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>`;
+                };
 
                 const staffStatsList = Array.from(statsByStaff.values());
                 const staffFilterTitle = chosenKey === 'ALL' ? 'All Staff' : (staffStatsList[0]?.name || 'Chosen Staff');
@@ -5300,7 +5367,6 @@
                 if (chosenKey !== 'ALL' && staffStatsList.length === 1) {
                     // Individual Chosen Staff Detailed Report
                     const st = staffStatsList[0];
-                    const totalLeave = st.L + st.EL;
                     const deptBreakdown = Object.entries(st.deptsWorked).sort((a, b) => b[1] - a[1]);
                     const monthRows = Object.keys(st.monthMap).sort().map(k => st.monthMap[k]);
                     const shiftCodes = ['M', 'S1', 'S2', 'S3', 'N', 'WO', 'NO', 'L', 'EL'];
@@ -5314,7 +5380,7 @@
                             <button type="button" onclick="document.getElementById('staffReportStaffSelect').value='ALL';document.getElementById('staffReportStaffSelect').dispatchEvent(new Event('change'));" class="report-no-print px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700">&larr; Back to All Staff</button>
                         </div>
 
-                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
                             <div class="rounded-xl bg-brand-primary text-white p-3">
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-brand-mint">Total Duty Days</div>
                                 <div class="text-2xl font-extrabold text-brand-mint mt-1">${st.duty}</div>
@@ -5331,11 +5397,17 @@
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-800">Night Off (NO)</div>
                                 <div class="text-2xl font-extrabold text-indigo-900 mt-1">${st.NO}</div>
                             </div>
-                            <div class="rounded-xl bg-rose-50 border border-rose-200 p-3">
-                                <div class="text-[10px] font-bold uppercase tracking-wider text-rose-800">Leaves (L / EL)</div>
-                                <div class="text-2xl font-extrabold text-rose-900 mt-1">${totalLeave}</div>
+                            <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Leave (L)</div>
+                                <div class="text-2xl font-extrabold text-amber-900 mt-1">${st.L}</div>
+                            </div>
+                            <div class="rounded-xl bg-rose-50 border border-rose-300 p-3">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-rose-800">Emergency Leave (EL)</div>
+                                <div class="text-2xl font-extrabold text-rose-700 mt-1">${st.EL}</div>
                             </div>
                         </div>
+
+                        ${buildElDetailsCardHtml(st.elDates, false)}
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                             <div class="rounded-xl border border-slate-200 p-3">
@@ -5371,7 +5443,8 @@
                                             <th class="rep-num py-2 px-2 text-center">N</th>
                                             <th class="rep-num py-2 px-2 text-center">WO</th>
                                             <th class="rep-num py-2 px-2 text-center">NO</th>
-                                            <th class="rep-num py-2 px-2 text-center">L/EL</th>
+                                            <th class="rep-num py-2 px-2 text-center">L</th>
+                                            <th class="rep-num py-2 px-2 text-center text-rose-700">EL</th>
                                             <th class="rep-num py-2 px-2 text-center">Blank</th>
                                         </tr>
                                     </thead>
@@ -5386,7 +5459,8 @@
                                             <td class="rep-num py-1.5 px-2 text-center font-semibold text-blue-700">${mr.N}</td>
                                             <td class="rep-num py-1.5 px-2 text-center">${mr.WO}</td>
                                             <td class="rep-num py-1.5 px-2 text-center text-indigo-700">${mr.NO}</td>
-                                            <td class="rep-num py-1.5 px-2 text-center text-rose-700">${mr.leave}</td>
+                                            <td class="rep-num py-1.5 px-2 text-center text-amber-700">${mr.L}</td>
+                                            <td class="rep-num py-1.5 px-2 text-center font-bold text-rose-700">${mr.EL}</td>
                                             <td class="rep-num py-1.5 px-2 text-center text-slate-400">${mr.blank}</td>
                                         </tr>`).join('')}
                                     </tbody>
@@ -5405,15 +5479,17 @@
                                             <th class="py-2 px-3 text-left">Scheduled Pharmacy</th>
                                             <th class="rep-num py-2 px-2 text-center">Shift</th>
                                             <th class="py-2 px-3 text-left">Timing / Status</th>
+                                            <th class="py-2 px-3 text-left">Reason / Note</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
-                                        ${st.logs.map(row => `<tr>
+                                        ${st.logs.map(row => `<tr class="${row.shift === 'EL' ? 'bg-rose-50/40' : ''}">
                                             <td class="py-1.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(row.dateLabel)}</td>
                                             <td class="py-1.5 px-2 ${row.weekday === 'Sun' ? 'text-rose-600 font-bold' : 'text-slate-600'}">${escapeHtml(row.weekday)}</td>
                                             <td class="py-1.5 px-3"><span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${DEPT_PILL_STYLES[row.dept] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(row.dept)}</span></td>
                                             <td class="rep-num py-1.5 px-2 text-center">${row.shift ? `<span class="px-2 py-0.5 rounded font-bold shift-${row.shift}">${row.shift}</span>` : '<span class="text-slate-400">—</span>'}</td>
                                             <td class="py-1.5 px-3 text-slate-600">${escapeHtml(row.timing)}</td>
+                                            <td class="py-1.5 px-3 ${row.reason ? 'text-rose-800 font-medium' : 'text-slate-400'}">${escapeHtml(row.reason || '—')}</td>
                                         </tr>`).join('')}
                                     </tbody>
                                 </table>
@@ -5423,22 +5499,22 @@
                     lastReportExport = {
                         filename: `TMH_Staff_Report_${slug(st.name)}_${slug(periodLabel)}.csv`,
                         rows: [
-                            ['Staff Name', 'Home Pharmacy', 'Date', 'Day', 'Scheduled Pharmacy', 'Shift Code', 'Timing / Status'],
-                            ...st.logs.map(r => [st.name, st.homeDept, r.dateLabel, r.weekday, r.dept, r.shift || 'Blank', r.timing])
+                            ['Staff Name', 'Home Pharmacy', 'Date', 'Day', 'Scheduled Pharmacy', 'Shift Code', 'Timing / Status', 'Leave / EL Reason'],
+                            ...st.logs.map(r => [st.name, st.homeDept, r.dateLabel, r.weekday, r.dept, r.shift || 'Blank', r.timing, r.reason || ''])
                         ]
                     };
                     return;
                 }
 
                 // All Staff Summary Report
-                let aggDuty = 0, aggWO = 0, aggNO = 0, aggLeave = 0, aggNight = 0;
+                let aggDuty = 0, aggWO = 0, aggNO = 0, aggL = 0, aggEL = 0, aggNight = 0;
                 staffStatsList.forEach(s => {
-                    aggDuty += s.duty; aggWO += s.WO; aggNO += s.NO; aggLeave += s.L + s.EL; aggNight += s.N;
+                    aggDuty += s.duty; aggWO += s.WO; aggNO += s.NO; aggL += s.L; aggEL += s.EL; aggNight += s.N;
                 });
                 const omRows = Array.from(overallMonthTotals.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(e => e[1]);
 
                 body.innerHTML = `
-                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
                         <div class="rounded-xl bg-brand-primary text-white p-3">
                             <div class="text-[10px] font-bold uppercase tracking-wider text-brand-mint">Staff Count</div>
                             <div class="text-2xl font-extrabold text-brand-mint mt-1">${staffStatsList.length}</div>
@@ -5455,11 +5531,17 @@
                             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-600">WO / NO</div>
                             <div class="text-xl font-extrabold text-slate-800 mt-1">${aggWO} <span class="text-xs font-semibold text-slate-500">WO</span> · <span class="text-indigo-700">${aggNO}</span> <span class="text-xs font-semibold text-indigo-600">NO</span></div>
                         </div>
-                        <div class="rounded-xl bg-rose-50 border border-rose-200 p-3">
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-rose-800">Leaves (L / EL)</div>
-                            <div class="text-2xl font-extrabold text-rose-900 mt-1">${aggLeave}</div>
+                        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Leave (L)</div>
+                            <div class="text-2xl font-extrabold text-amber-900 mt-1">${aggL}</div>
+                        </div>
+                        <div class="rounded-xl bg-rose-50 border border-rose-300 p-3">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-rose-800">Emergency Leave (EL)</div>
+                            <div class="text-2xl font-extrabold text-rose-700 mt-1">${aggEL}</div>
                         </div>
                     </div>
+
+                    ${buildElDetailsCardHtml(emergencyLeaveRows, true)}
 
                     ${omRows.length > 1 ? `
                     <div class="rounded-xl border border-slate-200 overflow-hidden">
@@ -5473,7 +5555,8 @@
                                         <th class="rep-num py-2 px-2 text-center">Night (N)</th>
                                         <th class="rep-num py-2 px-2 text-center">WO</th>
                                         <th class="rep-num py-2 px-2 text-center">NO</th>
-                                        <th class="rep-num py-2 px-2 text-center">L/EL</th>
+                                        <th class="rep-num py-2 px-2 text-center">L</th>
+                                        <th class="rep-num py-2 px-2 text-center text-rose-700">EL</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
@@ -5483,7 +5566,8 @@
                                         <td class="rep-num py-1.5 px-2 text-center font-semibold text-blue-700">${om.N}</td>
                                         <td class="rep-num py-1.5 px-2 text-center">${om.WO}</td>
                                         <td class="rep-num py-1.5 px-2 text-center text-indigo-700">${om.NO}</td>
-                                        <td class="rep-num py-1.5 px-2 text-center text-rose-700">${om.leave}</td>
+                                        <td class="rep-num py-1.5 px-2 text-center text-amber-700">${om.L}</td>
+                                        <td class="rep-num py-1.5 px-2 text-center font-bold text-rose-700">${om.EL}</td>
                                     </tr>`).join('')}
                                 </tbody>
                             </table>
@@ -5510,7 +5594,8 @@
                                         <th class="rep-num py-2 px-1.5 text-center">N</th>
                                         <th class="rep-num py-2 px-1.5 text-center">WO</th>
                                         <th class="rep-num py-2 px-1.5 text-center">NO</th>
-                                        <th class="rep-num py-2 px-1.5 text-center">L/EL</th>
+                                        <th class="rep-num py-2 px-1.5 text-center">L</th>
+                                        <th class="rep-num py-2 px-1.5 text-center text-rose-700">EL</th>
                                         <th class="rep-num py-2 px-1.5 text-center">Blank</th>
                                         <th class="report-no-print py-2 px-2 text-center">Details</th>
                                     </tr>
@@ -5530,7 +5615,8 @@
                                             <td class="rep-num py-1.5 px-1.5 text-center font-semibold text-blue-700">${st.N}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center">${st.WO}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center text-indigo-700">${st.NO}</td>
-                                            <td class="rep-num py-1.5 px-1.5 text-center text-rose-700">${st.L + st.EL}</td>
+                                            <td class="rep-num py-1.5 px-1.5 text-center text-amber-700">${st.L}</td>
+                                            <td class="rep-num py-1.5 px-1.5 text-center ${st.EL > 0 ? 'font-bold text-rose-700 bg-rose-50/70' : 'text-slate-400'}">${st.EL}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center text-slate-400">${st.blank}</td>
                                             <td class="report-no-print py-1.5 px-2 text-center">
                                                 <button type="button" data-pick-report-staff="${escapeHtml(st.key)}" class="px-2 py-0.5 rounded-md bg-brand-soft hover:bg-brand-mint text-brand-dark text-[11px] font-bold">View</button>
@@ -5552,11 +5638,12 @@
                 lastReportExport = {
                     filename: `TMH_All_Staff_Report_${slug(periodLabel)}.csv`,
                     rows: [
-                        ['Staff Name', 'Home Pharmacy', 'Pharmacies Worked', 'Duty', 'M', 'S1', 'S2', 'S3', 'N', 'WO', 'NO', 'L/EL', 'Blank'],
+                        ['Staff Name', 'Home Pharmacy', 'Pharmacies Worked', 'Duty', 'M', 'S1', 'S2', 'S3', 'N', 'WO', 'NO', 'L', 'EL', 'Blank', 'Emergency Leave Dates & Reasons'],
                         ...staffStatsList.map(st => [
                             st.name, st.homeDept,
                             Object.entries(st.deptsWorked).map(([dpt, cnt]) => `${SHORT_DEPT_MAP[dpt] || dpt}:${cnt}`).join(' | '),
-                            st.duty, st.M, st.S1, st.S2, st.S3, st.N, st.WO, st.NO, st.L + st.EL, st.blank
+                            st.duty, st.M, st.S1, st.S2, st.S3, st.N, st.WO, st.NO, st.L, st.EL, st.blank,
+                            st.elDates.map(r => r.reason ? `${r.dateLabel} (${r.reason})` : r.dateLabel).join(' | ')
                         ])
                     ]
                 };
