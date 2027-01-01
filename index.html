@@ -80,9 +80,30 @@
         .shift-FH { background-color: #ccfbf1; color: #0f766e; border: 1px solid #5eead4; } /* Festival Holiday Leave - Teal */
         .shift-HD { background-color: #fae8ff; color: #86198f; border: 1px dashed #d946ef; } /* Half-Day Leave / Duty - Fuchsia */
 
-        /* Custom Scrollbar for horizontal roster table */
+        /* Custom Scrollbar for horizontal & vertical roster table */
         .roster-scroll::-webkit-scrollbar {
+            width: 8px;
             height: 8px;
+        }
+        .roster-scroll-box {
+            max-height: calc(100dvh - 210px);
+            min-height: 360px;
+            overflow: auto;
+        }
+        #rosterTableCard {
+            scroll-margin-top: 120px;
+        }
+        #rosterHead {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background-color: #f1f5f9;
+            box-shadow: 0 2px 4px -1px rgba(15, 23, 42, 0.12);
+        }
+        #rosterHead th.sticky-col-1,
+        #rosterHead th.sticky-col-2 {
+            z-index: 40;
+            background-clip: padding-box;
         }
         .roster-scroll::-webkit-scrollbar-track {
             background: #f1f5f9;
@@ -138,6 +159,9 @@
             }
         }
         @media (max-width: 639px) {
+            .roster-scroll-box {
+                max-height: 70dvh;
+            }
             /* Keep only Staff Name pinned on phones so 5-6 day columns fit side-by-side */
             .sticky-col-1 {
                 max-width: 112px;
@@ -189,6 +213,11 @@
             }
             .roster-scroll {
                 overflow: visible !important;
+                max-height: none !important;
+            }
+            #rosterHead {
+                position: static !important;
+                box-shadow: none !important;
             }
             .row-selected-tr {
                 background-color: transparent !important;
@@ -627,7 +656,7 @@
             <div id="selectedStaffRowBar" class="hidden border-t border-b border-brand-primary/25 bg-brand-soft/75 px-3 sm:px-4 py-2.5 text-xs no-print">
                 <!-- Populated dynamically when a staff name row is clicked -->
             </div>
-            <div id="rosterTableWrap" class="roster-scroll overflow-x-auto roster-collapsed">
+            <div id="rosterTableWrap" class="roster-scroll roster-scroll-box roster-collapsed">
                 <table id="rosterTable" class="w-full border-collapse text-left">
                     <thead id="rosterHead" class="bg-slate-100 text-slate-700 text-xs font-semibold border-b border-slate-300">
                         <!-- Dynamically populated by JS -->
@@ -3159,15 +3188,15 @@
 
             // 1. Render Table Header (Week Group Row + Day Columns)
             const thead = document.getElementById('rosterHead');
-            let weekRowHTML = `<tr class="bg-brand-soft/60 text-brand-dark text-[10px] font-bold uppercase tracking-wider border-b border-brand-primary/20">
-                <th colspan="2" class="sticky-col-1 bg-brand-soft/90 py-1 px-3 border-r border-slate-300 text-left">Weekly Pharmacy Blocks</th>`;
+            let weekRowHTML = `<tr class="bg-brand-soft text-brand-dark text-[10px] font-bold uppercase tracking-wider border-b border-brand-primary/20">
+                <th colspan="2" class="sticky-col-1 bg-brand-soft py-1 px-3 border-r border-slate-300 text-left">Weekly Pharmacy Blocks</th>`;
             visibleWeeks.forEach((w, idx) => {
-                const bgTint = idx % 2 === 0 ? 'bg-brand-soft/75 text-brand-dark' : 'bg-emerald-50/80 text-brand-primary';
+                const bgTint = idx % 2 === 0 ? 'bg-[#dff2ec] text-brand-dark' : 'bg-[#ecfdf5] text-brand-primary';
                 weekRowHTML += `<th colspan="${w.days.length}" class="py-1 px-1 text-center border-r-2 border-brand-primary/35 ${bgTint}">${w.label} (${w.rangeLabel || (w.startDay + '–' + w.endDay)})</th>`;
             });
-            weekRowHTML += `<th colspan="${canRemoveStaff ? 6 : 5}" class="bg-slate-200/70 py-1 px-2 text-center border-l border-slate-300">${activeWeekObj ? activeWeekObj.shortLabel : 'Month'} Attendance</th></tr>`;
+            weekRowHTML += `<th colspan="${canRemoveStaff ? 6 : 5}" class="bg-slate-200 py-1 px-2 text-center border-l border-slate-300">${activeWeekObj ? activeWeekObj.shortLabel : 'Month'} Attendance</th></tr>`;
 
-            let headHTML = weekRowHTML + `<tr>
+            let headHTML = weekRowHTML + `<tr class="bg-slate-100 border-b border-slate-300">
                 <th class="sticky-col-1 bg-slate-100 py-2 px-2 sm:px-3 border-r border-slate-300 min-w-[98px] sm:min-w-[145px]">Staff Name</th>
                 <th class="sticky-col-2 bg-slate-100 py-2 px-2 sm:px-2.5 border-r border-slate-300 min-w-[118px] sm:min-w-[130px]">${activeWeekObj ? activeWeekObj.label + ' Counter' : 'Home & Weekly'}</th>`;
 
@@ -3177,18 +3206,18 @@
                 const isSunday = dateObj.getDay() === 0;
                 const weekBorder = weekEndDaySet.has(d) ? 'border-r-2 border-r-brand-primary/35' : 'border-r border-slate-200';
                 headHTML += `
-                    <th onclick="selectAvailabilityDay(${d})" title="Click to view pharmacy-wise staff availability for Day ${d}" class="day-col cursor-pointer py-1.5 px-1 text-center ${weekBorder} min-w-[36px] transition ${d === state.selectedAvailDay ? 'bg-brand-primary text-white ring-2 ring-brand-mint' : (isSunday ? 'bg-rose-50 text-rose-700 hover:bg-rose-100' : 'hover:bg-slate-200')}">
+                    <th onclick="selectAvailabilityDay(${d})" title="Click to view pharmacy-wise staff availability for Day ${d}" class="day-col cursor-pointer py-1.5 px-1 text-center ${weekBorder} min-w-[36px] transition ${d === state.selectedAvailDay ? 'bg-brand-primary text-white ring-2 ring-brand-mint' : (isSunday ? 'bg-rose-50 text-rose-700 hover:bg-rose-100' : 'bg-slate-100 hover:bg-slate-200')}">
                         <div class="text-[11px] font-bold leading-tight">${d}</div>
                         <div class="text-[9px] font-normal opacity-80">${dayName}</div>
                     </th>`;
             });
 
             headHTML += `
-                <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-300 min-w-[46px]" title="Total Present Working Duties">Duty</th>
-                <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-200 min-w-[40px]" title="Weekly Offs">WO</th>
-                <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-200 min-w-[40px]" title="Night Offs (After Night Duty)">NO</th>
-                <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-200 min-w-[54px]" title="Leaves (L / EL / FH / HD)">L/EL/FH/HD</th>
-                <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-200 min-w-[38px]" title="Night Duties">N</th>
+                <th class="sum-col py-2 px-2 text-center bg-slate-200 border-l border-slate-300 min-w-[46px]" title="Total Present Working Duties">Duty</th>
+                <th class="sum-col py-2 px-2 text-center bg-slate-200 border-l border-slate-200 min-w-[40px]" title="Weekly Offs">WO</th>
+                <th class="sum-col py-2 px-2 text-center bg-slate-200 border-l border-slate-200 min-w-[40px]" title="Night Offs (After Night Duty)">NO</th>
+                <th class="sum-col py-2 px-2 text-center bg-slate-200 border-l border-slate-200 min-w-[54px]" title="Leaves (L / EL / FH / HD)">L/EL/FH/HD</th>
+                <th class="sum-col py-2 px-2 text-center bg-slate-200 border-l border-slate-200 min-w-[38px]" title="Night Duties">N</th>
                 ${canRemoveStaff ? '<th class="no-print py-2 px-2 text-center bg-slate-100 border-l border-slate-200 w-9"></th>' : ''}
             </tr>`;
             thead.innerHTML = headHTML;
