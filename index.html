@@ -131,6 +131,20 @@
             background-color: inherit;
         }
 
+        /* Focus Mode: Blur all non-selected staff rows when a staff name is clicked */
+        .row-blurred-tr > td {
+            filter: blur(5px);
+            opacity: 0.16;
+            pointer-events: none;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: filter 0.18s ease, opacity 0.18s ease;
+        }
+        .row-selected-tr {
+            position: relative;
+            z-index: 25;
+        }
+
         /* Mobile App View Optimizations */
         button, select, input, a, label {
             touch-action: manipulation;
@@ -226,6 +240,11 @@
             .row-selected-name {
                 background-color: transparent !important;
                 color: #0f172a !important;
+            }
+            .row-blurred-tr > td {
+                filter: none !important;
+                opacity: 1 !important;
+                pointer-events: auto !important;
             }
             table {
                 width: 100% !important;
@@ -3252,6 +3271,7 @@
                 let leaveCount = 0;
                 let nightCount = 0;
                 const isRowSelected = state.selectedStaffId === member.id;
+                const isRowBlurred = Boolean(selectedMember && !isRowSelected);
 
                 for (let d = 1; d <= daysInMonth; d++) {
                     if (member.shifts[d] === undefined || member.shifts[d] === null) member.shifts[d] = '';
@@ -3273,8 +3293,8 @@
                            </select>${weeklyBadges}`
                         : `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-700">${member.dept}</span>${weeklyBadges}`);
 
-                bodyHTML += `<tr class="${isRowSelected ? 'row-selected-tr bg-brand-soft/65 ring-2 ring-inset ring-brand-primary' : 'bg-white hover:bg-slate-50/90'} transition-colors">
-                    <td onclick="selectRosterStaffRow(${member.id})" title="Click to select full month row${isAdminMode ? ' for quick manual editing' : ''}" class="sticky-col-1 py-1.5 px-2 sm:px-3 font-semibold border-r border-slate-300 whitespace-nowrap cursor-pointer select-none transition ${isRowSelected ? 'row-selected-name bg-brand-primary text-white font-bold' : 'text-slate-800 hover:bg-brand-soft/70 hover:text-brand-dark'}">${member.name}</td>
+                bodyHTML += `<tr data-staff-row="${member.id}" class="${isRowSelected ? 'row-selected-tr bg-brand-soft/65 ring-2 ring-inset ring-brand-primary' : (isRowBlurred ? 'row-blurred-tr bg-white' : 'bg-white hover:bg-slate-50/90')} transition-colors">
+                    <td onclick="selectRosterStaffRow(${member.id})" title="${isRowSelected ? 'Click to show all staff again' : 'Click to focus this staff row & blur others'}" class="sticky-col-1 py-1.5 px-2 sm:px-3 font-semibold border-r border-slate-300 whitespace-nowrap cursor-pointer select-none transition ${isRowSelected ? 'row-selected-name bg-brand-primary text-white font-bold' : 'text-slate-800 hover:bg-brand-soft/70 hover:text-brand-dark'}">${member.name}</td>
                     <td class="sticky-col-2 py-1.5 px-2 text-slate-600 border-r border-slate-300 whitespace-nowrap">
                         ${deptCellHTML}
                     </td>`;
@@ -3362,10 +3382,38 @@
             renderDateAvailability();
         }
 
-        // Select / Deselect a Staff Member's Full Row for the Month (Quick Highlight + Manual Row Editor)
+        // Select / Deselect a Staff Member's Full Row for the Month (Focus Mode: blurs all other staff)
         function selectRosterStaffRow(staffId) {
-            state.selectedStaffId = state.selectedStaffId === staffId ? null : staffId;
+            const selectingNew = state.selectedStaffId !== staffId;
+            state.selectedStaffId = selectingNew ? staffId : null;
             renderSchedule();
+            if (selectingNew) {
+                const wrap = document.getElementById('rosterTableWrap');
+                const row = document.querySelector('#rosterBody tr.row-selected-tr');
+                const head = document.getElementById('rosterHead');
+                if (wrap && row && head) {
+                    const headH = head.getBoundingClientRect().height;
+                    const targetTop = Math.max(0, row.offsetTop - headH - 4);
+                    if (wrap.scrollTop > targetTop || row.offsetTop + row.offsetHeight > wrap.scrollTop + wrap.clientHeight) {
+                        wrap.scrollTop = targetTop;
+                    }
+                }
+            }
+        }
+
+        function stepSelectedRosterStaff(delta) {
+            if (state.selectedStaffId === null) return;
+            const weeks = getMonthWeeks(state.year, state.month, state.weekMode);
+            const activeWeekObj = state.weekFilter !== 'ALL' ? weeks[parseInt(state.weekFilter, 10)] : null;
+            const visibleList = state.deptFilter === 'ALL'
+                ? state.staff
+                : state.staff.filter(s => activeWeekObj
+                    ? activeWeekObj.days.some(d => getEffectiveDeptForDay(s, d) === state.deptFilter)
+                    : (s.dept === state.deptFilter || (s.dayDepts && Object.values(s.dayDepts).includes(state.deptFilter))));
+            if (visibleList.length === 0) return;
+            const idx = visibleList.findIndex(m => m.id === state.selectedStaffId);
+            const nextIdx = idx === -1 ? 0 : (idx + delta + visibleList.length) % visibleList.length;
+            selectRosterStaffRow(visibleList[nextIdx].id);
         }
 
         function applyRowRangeEdit() {
@@ -3501,16 +3549,21 @@
 
             const canEdit = canCurrentUserEdit();
             const statsHtml = `<span class="px-2 py-0.5 rounded-md bg-white border border-brand-primary/20 font-semibold text-slate-700">Duty: <strong class="text-brand-primary">${formatRosterCount(duty)}</strong> · WO: ${wo} · NO: ${no} · L/EL/FH/HD: ${formatRosterCount(leave)} · N: ${night}</span>`;
+            const navButtonsHtml = `<div class="flex items-center gap-1.5">
+                <button type="button" onclick="stepSelectedRosterStaff(-1)" title="Focus previous staff member" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-700">&larr; Prev</button>
+                <button type="button" onclick="stepSelectedRosterStaff(1)" title="Focus next staff member" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-700">Next &rarr;</button>
+                <button type="button" onclick="selectRosterStaffRow(${member.id})" class="px-2.5 py-1 rounded-lg bg-brand-dark hover:bg-brand-hover text-white text-[11px] font-semibold">Show All &times;</button>
+            </div>`;
             bar.classList.remove('hidden');
 
             if (!canEdit) {
                 bar.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-2 py-0.5 rounded-md bg-brand-primary text-white font-bold">${member.name}</span>
-                        <span class="text-slate-600 font-medium">${member.dept} · Full Month Highlighted</span>
+                        <span class="px-2 py-0.5 rounded-md bg-brand-primary text-white font-bold">Focused: ${member.name}</span>
+                        <span class="text-slate-600 font-medium">${member.dept} · Other rows blurred</span>
                         ${statsHtml}
                     </div>
-                    <button type="button" onclick="selectRosterStaffRow(${member.id})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-700">Clear Selection</button>
+                    ${navButtonsHtml}
                 </div>`;
                 return;
             }
@@ -3533,10 +3586,10 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="px-2 py-0.5 rounded-md bg-brand-primary text-white font-bold">Editing Row: ${member.name}</span>
-                        <span class="text-slate-600 font-medium">${member.dept}</span>
+                        <span class="text-slate-600 font-medium">${member.dept} · Other staff blurred</span>
                         ${statsHtml}
                     </div>
-                    <button type="button" onclick="selectRosterStaffRow(${member.id})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-700">Done &times;</button>
+                    ${navButtonsHtml}
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <select id="rowEditFromDay" data-staff="${member.id}" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800">${dayOpts(selFrom)}</select>
