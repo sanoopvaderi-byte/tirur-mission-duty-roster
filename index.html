@@ -78,6 +78,7 @@
         .shift-L { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }  /* Leave - Red */
         .shift-EL { background-color: #ffe4e6; color: #be123c; border: 1px dashed #fb7185; } /* Emergency Leave - Rose */
         .shift-FH { background-color: #ccfbf1; color: #0f766e; border: 1px solid #5eead4; } /* Festival Holiday Leave - Teal */
+        .shift-HD { background-color: #fae8ff; color: #86198f; border: 1px dashed #d946ef; } /* Half-Day Leave / Duty - Fuchsia */
 
         /* Custom Scrollbar for horizontal roster table */
         .roster-scroll::-webkit-scrollbar {
@@ -188,6 +189,14 @@
             }
             .roster-scroll {
                 overflow: visible !important;
+            }
+            .row-selected-tr {
+                background-color: transparent !important;
+                box-shadow: none !important;
+            }
+            .row-selected-name {
+                background-color: transparent !important;
+                color: #0f172a !important;
             }
             table {
                 width: 100% !important;
@@ -523,6 +532,7 @@
                     <span class="px-2 py-1 rounded-md font-semibold shift-L">L = Leave</span>
                     <span class="px-2 py-1 rounded-md font-semibold shift-EL">EL = Emergency Leave</span>
                     <span class="px-2 py-1 rounded-md font-semibold shift-FH">FH = Festival Holiday</span>
+                    <span class="px-2 py-1 rounded-md font-semibold shift-HD">HD = Half-Day Leave / Duty (0.5)</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5 text-[11px] pt-2 border-t border-slate-100">
                     <span class="font-semibold text-slate-600 mr-1">Pharmacy Codes (Shown Below Every Shift):</span>
@@ -603,9 +613,9 @@
                     <span id="rosterMatrixSubtext">Calendar is hidden. Click Show Calendar to view.</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    <div id="weekFilterWrap" class="hidden flex items-center gap-2">
-                        <label for="weekFilterSelect" class="text-xs font-semibold text-slate-600">View Week:</label>
-                        <select id="weekFilterSelect" class="px-3 py-1.5 rounded-xl border border-brand-primary/30 bg-white text-brand-dark text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-primary cursor-pointer">
+                    <div id="weekFilterWrap" class="hidden flex items-center gap-2 w-full sm:w-auto min-w-0">
+                        <label for="weekFilterSelect" class="text-xs font-semibold text-slate-600 shrink-0 whitespace-nowrap">View Week:</label>
+                        <select id="weekFilterSelect" class="flex-1 sm:flex-none min-w-0 px-3 py-1.5 rounded-xl border border-brand-primary/30 bg-white text-brand-dark text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-primary cursor-pointer">
                             <option value="ALL">All Weeks (Full Month)</option>
                         </select>
                     </div>
@@ -613,6 +623,9 @@
                         Show Calendar
                     </button>
                 </div>
+            </div>
+            <div id="selectedStaffRowBar" class="hidden border-t border-b border-brand-primary/25 bg-brand-soft/75 px-3 sm:px-4 py-2.5 text-xs no-print">
+                <!-- Populated dynamically when a staff name row is clicked -->
             </div>
             <div id="rosterTableWrap" class="roster-scroll overflow-x-auto roster-collapsed">
                 <table id="rosterTable" class="w-full border-collapse text-left">
@@ -629,7 +642,7 @@
         <!-- Print-Only Signature Footer -->
         <div class="hidden print-only mt-3 pt-2 flex justify-between items-end text-[8px] text-slate-700">
             <div>
-                <div>* Timings: M (10am–6pm) | N (6pm–10am) | S1 (10:30am–2:30pm, 6pm–10pm) | S2 (11am–7pm) | S3 (2pm–10pm) | WO = Weekly Off | NO = Night Off (Next day after Night duty) | L = Leave | EL = Emergency Leave | FH = Festival Holiday.</div>
+                <div>* Timings: M (10am–6pm) | N (6pm–10am) | S1 (10:30am–2:30pm, 6pm–10pm) | S2 (11am–7pm) | S3 (2pm–10pm) | WO = Weekly Off | NO = Night Off (Next day after Night duty) | L = Leave | EL = Emergency Leave | FH = Festival Holiday | HD = Half-Day Leave / Duty (0.5).</div>
                 <div class="mt-0.5">* Pharmacies (below shift): PS = Pharmacy Store | P1 = Pharmacy 1 | NP = New Pharmacy | FF = Pharmacy First Floor.</div>
                 <div class="mt-1 font-semibold text-[#144937]">Schedule Platform Owned &amp; Powered by MED TECH by 55 OAKS</div>
             </div>
@@ -700,8 +713,11 @@
                 <button data-shift="EL" class="text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 flex items-center justify-between font-medium transition">
                     <span>Emerg Leave</span><span class="px-1.5 py-0.5 rounded shift-EL font-bold">EL</span>
                 </button>
-                <button data-shift="FH" class="col-span-2 text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 flex items-center justify-between font-medium transition">
-                    <span>Festival Holiday Leave</span><span class="px-1.5 py-0.5 rounded shift-FH font-bold">FH</span>
+                <button data-shift="FH" class="text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 flex items-center justify-between font-medium transition">
+                    <span>Festival Hol</span><span class="px-1.5 py-0.5 rounded shift-FH font-bold">FH</span>
+                </button>
+                <button data-shift="HD" class="text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 flex items-center justify-between font-medium transition">
+                    <span>Half-Day (0.5)</span><span class="px-1.5 py-0.5 rounded shift-HD font-bold">HD</span>
                 </button>
             </div>
             <button data-shift="" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 flex items-center justify-between font-medium text-slate-500 border-t border-slate-100 mt-1 pt-1.5 transition">
@@ -762,7 +778,7 @@
                         </select>
                         <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700 cursor-pointer whitespace-nowrap">
                             <input type="checkbox" id="weeklyPreserveLeavesChk" checked class="accent-[#144937]">
-                            <span>Preserve L / EL / FH</span>
+                            <span>Preserve L / EL / FH / HD</span>
                         </label>
                         <button id="continueFromPrevManualBtn" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-soft hover:bg-brand-mint/50 text-brand-dark border border-brand-primary/30 transition">
                             ⏭ Continue from Prev Month
@@ -825,11 +841,12 @@
                         <option value="EL">Emergency Leave (EL)</option>
                         <option value="L">Planned / Medical Leave (L)</option>
                         <option value="FH">Festival Holiday Leave (FH)</option>
+                        <option value="HD">Half-Day Leave / Duty (HD — 0.5 Duty)</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Reason / Festival Name / Note</label>
-                    <input type="text" id="elReasonInput" placeholder="e.g., Onam / Vishu / Sudden fever" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Reason / Festival / HD Session Note</label>
+                    <input type="text" id="elReasonInput" placeholder="e.g., Onam / Morning duty only / Sudden fever" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
                 </div>
             </div>
             <div class="mt-6 flex justify-end gap-2">
@@ -1233,9 +1250,12 @@
             });
         }
 
-        const SHIFT_CYCLE = ['M', 'S1', 'S2', 'S3', 'N', 'NO', 'WO', 'L', 'EL', 'FH', ''];
+        const SHIFT_CYCLE = ['M', 'S1', 'S2', 'S3', 'N', 'NO', 'WO', 'L', 'EL', 'FH', 'HD', ''];
         function isOffOrLeaveShift(shift) {
             return shift === 'WO' || shift === 'NO' || shift === 'L' || shift === 'EL' || shift === 'FH';
+        }
+        function formatRosterCount(val) {
+            return Number.isInteger(val) ? String(val) : Number(val).toFixed(1);
         }
         const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const MONTHS = [
@@ -1533,6 +1553,7 @@
             deptFilter: 'ALL',
             weekFilter: 'ALL',
             weekMode: 'monSat',
+            selectedStaffId: null,
             authRole: 'none', // 'none' | 'incharge' | 'admin'
             isAdminMode: false, // synchronized cleanly with canCurrentUserEdit()
             adminName: 'Pharmacy In-Charge',
@@ -1580,6 +1601,7 @@
                             if (!s) continue;
                             if (s === 'WO') woCount++;
                             else if (s === 'NO') noCount++;
+                            else if (s === 'HD') dutyCount += 0.5;
                             else if (s !== 'L' && s !== 'EL' && s !== 'FH') {
                                 dutyCount++;
                                 if (s === 'N') nightCount++;
@@ -1986,6 +2008,7 @@
                     if (s === 'WO') totalWO++;
                     else if (s === 'NO') totalNO++;
                     else if (s === 'L' || s === 'EL' || s === 'FH') totalLeave++;
+                    else if (s === 'HD') { totalDuty += 0.5; totalLeave += 0.5; }
                     else totalDuty++;
                 }
             });
@@ -2008,7 +2031,7 @@
                 <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
                     <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Month Working Duties</div>
                     <div class="mt-1 flex items-baseline gap-1.5">
-                        <span class="text-2xl font-extrabold text-emerald-900">${totalDuty}</span>
+                        <span class="text-2xl font-extrabold text-emerald-900">${formatRosterCount(totalDuty)}</span>
                         <span class="text-xs text-emerald-700">Duty Shifts</span>
                     </div>
                 </div>
@@ -2022,9 +2045,9 @@
                     </div>
                 </div>
                 <div class="rounded-xl bg-rose-50 border border-rose-200 p-3">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-rose-700">Leaves (L / EL / FH)</div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-rose-700">Leaves (L / EL / FH / HD)</div>
                     <div class="mt-1 flex items-baseline gap-1.5">
-                        <span class="text-2xl font-extrabold text-rose-800">${totalLeave}</span>
+                        <span class="text-2xl font-extrabold text-rose-800">${formatRosterCount(totalLeave)}</span>
                         <span class="text-xs text-rose-600">Days Marked</span>
                     </div>
                 </div>
@@ -2379,7 +2402,7 @@
                         for (let d = 1; d <= daysInMonth; d++) {
                             const s = m.shifts[d];
                             if (!s) blankCells++;
-                            if (d > 1 && m.shifts[d - 1] === 'N' && s && s !== 'NO' && s !== 'L' && s !== 'EL' && s !== 'FH') missingNightOffs++;
+                            if (d > 1 && m.shifts[d - 1] === 'N' && s && s !== 'NO' && s !== 'L' && s !== 'EL' && s !== 'FH' && s !== 'HD') missingNightOffs++;
                             if (s === 'N' && getEffectiveDeptForDay(m, d) !== 'Pharmacy 1') wrongFloorNights++;
                         }
                     });
@@ -2691,8 +2714,8 @@
             const daysInMonth = new Date(year, month + 1, 0).getDate();
             const isActiveShift = s => Boolean(s && !isOffOrLeaveShift(s));
             const isLockedManualDay = (m, d) => {
-                if (preserveManualWo && m.manualOffs && (m.manualOffs[d] === 'WO' || m.manualOffs[d] === 'L' || m.manualOffs[d] === 'EL' || m.manualOffs[d] === 'FH')) return true;
-                if (preserveLeaves && (m.shifts[d] === 'L' || m.shifts[d] === 'EL' || m.shifts[d] === 'FH')) return true;
+                if (preserveManualWo && m.manualOffs && (m.manualOffs[d] === 'WO' || m.manualOffs[d] === 'L' || m.manualOffs[d] === 'EL' || m.manualOffs[d] === 'FH' || m.manualOffs[d] === 'HD')) return true;
+                if (preserveLeaves && (m.shifts[d] === 'L' || m.shifts[d] === 'EL' || m.shifts[d] === 'FH' || m.shifts[d] === 'HD')) return true;
                 return false;
             };
 
@@ -2885,10 +2908,10 @@
             const { assignments } = computeWeeklyAssignments(state.staff, weeks, rotationScope, prevContext, usePrev);
 
             const isManualLocked = (member, d) => {
-                if (preserveManualWo && member.manualOffs && (member.manualOffs[d] === 'WO' || member.manualOffs[d] === 'L' || member.manualOffs[d] === 'EL' || member.manualOffs[d] === 'FH')) {
+                if (preserveManualWo && member.manualOffs && (member.manualOffs[d] === 'WO' || member.manualOffs[d] === 'L' || member.manualOffs[d] === 'EL' || member.manualOffs[d] === 'FH' || member.manualOffs[d] === 'HD')) {
                     return true;
                 }
-                if (preserveLeaves && (member.shifts[d] === 'L' || member.shifts[d] === 'EL' || member.shifts[d] === 'FH')) return true;
+                if (preserveLeaves && (member.shifts[d] === 'L' || member.shifts[d] === 'EL' || member.shifts[d] === 'FH' || member.shifts[d] === 'HD')) return true;
                 return false;
             };
 
@@ -2899,7 +2922,7 @@
                     for (let d = 1; d <= daysInMonth; d++) {
                         if (member.manualOffs && member.manualOffs[d]) {
                             member.shifts[d] = member.manualOffs[d];
-                        } else if (member.shifts[d] !== 'L' && member.shifts[d] !== 'EL' && member.shifts[d] !== 'FH') {
+                        } else if (member.shifts[d] !== 'L' && member.shifts[d] !== 'EL' && member.shifts[d] !== 'FH' && member.shifts[d] !== 'HD') {
                             member.shifts[d] = '';
                         }
                     }
@@ -3164,7 +3187,7 @@
                 <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-300 min-w-[46px]" title="Total Present Working Duties">Duty</th>
                 <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-200 min-w-[40px]" title="Weekly Offs">WO</th>
                 <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-200 min-w-[40px]" title="Night Offs (After Night Duty)">NO</th>
-                <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-200 min-w-[48px]" title="Leaves (L / EL / FH)">L/EL/FH</th>
+                <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-200 min-w-[54px]" title="Leaves (L / EL / FH / HD)">L/EL/FH/HD</th>
                 <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-200 min-w-[38px]" title="Night Duties">N</th>
                 ${canRemoveStaff ? '<th class="no-print py-2 px-2 text-center bg-slate-100 border-l border-slate-200 w-9"></th>' : ''}
             </tr>`;
@@ -3190,12 +3213,16 @@
             const tbody = document.getElementById('rosterBody');
             let bodyHTML = '';
 
+            const selectedMember = state.selectedStaffId !== null ? state.staff.find(m => m.id === state.selectedStaffId) : null;
+            if (state.selectedStaffId !== null && !selectedMember) state.selectedStaffId = null;
+
             filteredStaff.forEach(member => {
                 let dutyCount = 0;
                 let woCount = 0;
                 let noCount = 0;
                 let leaveCount = 0;
                 let nightCount = 0;
+                const isRowSelected = state.selectedStaffId === member.id;
 
                 for (let d = 1; d <= daysInMonth; d++) {
                     if (member.shifts[d] === undefined || member.shifts[d] === null) member.shifts[d] = '';
@@ -3217,8 +3244,8 @@
                            </select>${weeklyBadges}`
                         : `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-700">${member.dept}</span>${weeklyBadges}`);
 
-                bodyHTML += `<tr class="bg-white hover:bg-slate-50/90 transition-colors">
-                    <td class="sticky-col-1 py-1.5 px-2 sm:px-3 font-semibold text-slate-800 border-r border-slate-300 whitespace-nowrap">${member.name}</td>
+                bodyHTML += `<tr class="${isRowSelected ? 'row-selected-tr bg-brand-soft/65 ring-2 ring-inset ring-brand-primary' : 'bg-white hover:bg-slate-50/90'} transition-colors">
+                    <td onclick="selectRosterStaffRow(${member.id})" title="Click to select full month row${isAdminMode ? ' for quick manual editing' : ''}" class="sticky-col-1 py-1.5 px-2 sm:px-3 font-semibold border-r border-slate-300 whitespace-nowrap cursor-pointer select-none transition ${isRowSelected ? 'row-selected-name bg-brand-primary text-white font-bold' : 'text-slate-800 hover:bg-brand-soft/70 hover:text-brand-dark'}">${member.name}</td>
                     <td class="sticky-col-2 py-1.5 px-2 text-slate-600 border-r border-slate-300 whitespace-nowrap">
                         ${deptCellHTML}
                     </td>`;
@@ -3234,6 +3261,10 @@
                         noCount++;
                     } else if (shift === 'L' || shift === 'EL' || shift === 'FH') {
                         leaveCount++;
+                    } else if (shift === 'HD') {
+                        dutyCount += 0.5;
+                        leaveCount += 0.5;
+                        dailyCounts[d].active += 0.5;
                     } else if (shift) {
                         dutyCount++;
                         dailyCounts[d].active++;
@@ -3246,7 +3277,7 @@
                     const dayDept = (member.dayDepts && member.dayDepts[d]) ? member.dayDepts[d] : null;
                     const effDeptForCell = dayDept || member.dept;
                     const prevShift = d > 1 ? member.shifts[d - 1] : null;
-                    const isClopening = prevShift === 'N' && shift && shift !== 'NO' && shift !== 'L' && shift !== 'EL' && shift !== 'FH';
+                    const isClopening = prevShift === 'N' && shift && shift !== 'NO' && shift !== 'L' && shift !== 'EL' && shift !== 'FH' && shift !== 'HD';
                     const isWrongFloorNight = effDeptForCell !== 'Pharmacy 1' && shift === 'N';
                     const hasCellAlert = isClopening || isWrongFloorNight;
                     const adminTitle = isClopening
@@ -3284,10 +3315,10 @@
                 });
 
                 bodyHTML += `
-                    <td class="py-1.5 px-2 text-center font-bold text-slate-800 bg-slate-50 border-l border-slate-300">${dutyCount}</td>
+                    <td class="py-1.5 px-2 text-center font-bold text-slate-800 bg-slate-50 border-l border-slate-300">${formatRosterCount(dutyCount)}</td>
                     <td class="py-1.5 px-2 text-center font-semibold text-slate-600 bg-slate-50 border-l border-slate-200">${woCount}</td>
                     <td class="py-1.5 px-2 text-center font-semibold text-indigo-700 bg-slate-50 border-l border-slate-200">${noCount}</td>
-                    <td class="py-1.5 px-2 text-center font-semibold text-rose-700 bg-slate-50 border-l border-slate-200">${leaveCount}</td>
+                    <td class="py-1.5 px-2 text-center font-semibold text-rose-700 bg-slate-50 border-l border-slate-200">${formatRosterCount(leaveCount)}</td>
                     <td class="py-1.5 px-2 text-center font-semibold text-blue-700 bg-slate-50 border-l border-slate-200">${nightCount}</td>
                     ${canRemoveStaff ? `<td class="no-print py-1.5 px-1 text-center border-l border-slate-200">
                         <button onclick="removeStaff(${member.id})" title="Remove Staff" class="text-slate-400 hover:text-rose-600 p-1 rounded font-bold">
@@ -3298,7 +3329,221 @@
             });
 
             tbody.innerHTML = bodyHTML;
+            renderSelectedStaffRowBar();
             renderDateAvailability();
+        }
+
+        // Select / Deselect a Staff Member's Full Row for the Month (Quick Highlight + Manual Row Editor)
+        function selectRosterStaffRow(staffId) {
+            state.selectedStaffId = state.selectedStaffId === staffId ? null : staffId;
+            renderSchedule();
+        }
+
+        function applyRowRangeEdit() {
+            if (!canCurrentUserEdit() || state.selectedStaffId === null) return;
+            const member = state.staff.find(m => m.id === state.selectedStaffId);
+            if (!member) return;
+            const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+            const fromDay = Math.max(1, Math.min(daysInMonth, parseInt(document.getElementById('rowEditFromDay').value, 10) || 1));
+            const toDay = Math.max(1, Math.min(daysInMonth, parseInt(document.getElementById('rowEditToDay').value, 10) || daysInMonth));
+            if (toDay < fromDay) {
+                showToast('To Day cannot be before From Day');
+                return;
+            }
+            const shiftCode = document.getElementById('rowEditShiftSelect').value;
+            const deptChoice = document.getElementById('rowEditDeptSelect').value;
+            const reason = (document.getElementById('rowEditReasonInput').value || '').trim();
+            if (!member.dayDepts) member.dayDepts = {};
+            if (!member.leaveReasons) member.leaveReasons = {};
+
+            for (let d = fromDay; d <= toDay; d++) {
+                if (deptChoice !== 'KEEP') {
+                    if (deptChoice === member.dept) delete member.dayDepts[d];
+                    else member.dayDepts[d] = deptChoice;
+                }
+                const effDept = getEffectiveDeptForDay(member, d);
+                if (shiftCode === 'N' && effDept !== 'Pharmacy 1') {
+                    continue;
+                }
+                if (shiftCode === 'NO_CHANGE') {
+                    continue;
+                }
+                member.shifts[d] = shiftCode;
+                if ((shiftCode === 'EL' || shiftCode === 'L' || shiftCode === 'FH' || shiftCode === 'HD') && reason) {
+                    member.leaveReasons[d] = reason;
+                } else if (shiftCode !== 'EL' && shiftCode !== 'L' && shiftCode !== 'FH' && shiftCode !== 'HD') {
+                    delete member.leaveReasons[d];
+                } else if (!reason) {
+                    delete member.leaveReasons[d];
+                }
+            }
+            if (shiftCode === 'N') {
+                for (let d = fromDay; d <= toDay; d++) {
+                    if (member.shifts[d] === 'N' && d < daysInMonth) {
+                        const nxt = member.shifts[d + 1];
+                        if (nxt !== 'L' && nxt !== 'EL' && nxt !== 'FH' && nxt !== 'HD' && d >= toDay) {
+                            member.shifts[d + 1] = 'NO';
+                        }
+                    }
+                }
+            }
+            state.hasUnsavedChanges = true;
+            renderSchedule();
+            const label = shiftCode === '' ? 'Blank' : (shiftCode === 'NO_CHANGE' ? 'Pharmacy updated' : shiftCode);
+            const skippedNight = shiftCode === 'N' && Array.from({ length: toDay - fromDay + 1 }, (_, i) => fromDay + i).some(d => getEffectiveDeptForDay(member, d) !== 'Pharmacy 1');
+            showToast(`${member.name} (Days ${fromDay}–${toDay}) updated: ${label}${skippedNight ? ' (Night skipped outside Pharmacy 1)' : ''}`);
+        }
+
+        function applyRowQuickAction(action) {
+            if (!canCurrentUserEdit() || state.selectedStaffId === null) return;
+            const member = state.staff.find(m => m.id === state.selectedStaffId);
+            if (!member) return;
+            const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+            const fromEl = document.getElementById('rowEditFromDay');
+            const toEl = document.getElementById('rowEditToDay');
+            const fromDay = fromEl ? Math.max(1, Math.min(daysInMonth, parseInt(fromEl.value, 10) || 1)) : 1;
+            const toDay = toEl ? Math.max(fromDay, Math.min(daysInMonth, parseInt(toEl.value, 10) || daysInMonth)) : daysInMonth;
+            if (!member.leaveReasons) member.leaveReasons = {};
+
+            for (let d = fromDay; d <= toDay; d++) {
+                const wd = new Date(state.year, state.month, d).getDay();
+                if (action === 'M_SUN_WO') {
+                    member.shifts[d] = wd === 0 ? 'WO' : 'M';
+                    delete member.leaveReasons[d];
+                } else if (action === 'ALL_M') {
+                    member.shifts[d] = 'M';
+                    delete member.leaveReasons[d];
+                } else if (action === 'SUN_WO') {
+                    if (wd === 0) {
+                        member.shifts[d] = 'WO';
+                        delete member.leaveReasons[d];
+                    }
+                } else if (action === 'CLEAR') {
+                    member.shifts[d] = '';
+                    delete member.leaveReasons[d];
+                }
+            }
+            state.hasUnsavedChanges = true;
+            renderSchedule();
+            const msgMap = {
+                M_SUN_WO: 'filled M (Sun → WO)',
+                ALL_M: 'filled M',
+                SUN_WO: 'set Sundays to WO',
+                CLEAR: 'cleared to blank'
+            };
+            showToast(`${member.name} (Days ${fromDay}–${toDay}) ${msgMap[action] || 'updated'}`);
+        }
+
+        function renderSelectedStaffRowBar() {
+            const bar = document.getElementById('selectedStaffRowBar');
+            if (!bar) return;
+            if (!state.showCalendar || state.selectedStaffId === null) {
+                bar.classList.add('hidden');
+                bar.innerHTML = '';
+                return;
+            }
+            const member = state.staff.find(m => m.id === state.selectedStaffId);
+            if (!member) {
+                state.selectedStaffId = null;
+                bar.classList.add('hidden');
+                bar.innerHTML = '';
+                return;
+            }
+
+            const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+            const weeks = getMonthWeeks(state.year, state.month, state.weekMode);
+            const activeWeekObj = state.weekFilter !== 'ALL' ? weeks[parseInt(state.weekFilter, 10)] : null;
+            const defaultFrom = activeWeekObj ? activeWeekObj.startDay : 1;
+            const defaultTo = activeWeekObj ? activeWeekObj.endDay : daysInMonth;
+
+            let duty = 0, wo = 0, no = 0, leave = 0, night = 0;
+            for (let d = 1; d <= daysInMonth; d++) {
+                const s = member.shifts[d] || '';
+                if (!s) continue;
+                if (s === 'WO') wo++;
+                else if (s === 'NO') no++;
+                else if (s === 'L' || s === 'EL' || s === 'FH') leave++;
+                else if (s === 'HD') { duty += 0.5; leave += 0.5; }
+                else {
+                    duty++;
+                    if (s === 'N') night++;
+                }
+            }
+
+            const canEdit = canCurrentUserEdit();
+            const statsHtml = `<span class="px-2 py-0.5 rounded-md bg-white border border-brand-primary/20 font-semibold text-slate-700">Duty: <strong class="text-brand-primary">${formatRosterCount(duty)}</strong> · WO: ${wo} · NO: ${no} · L/EL/FH/HD: ${formatRosterCount(leave)} · N: ${night}</span>`;
+            bar.classList.remove('hidden');
+
+            if (!canEdit) {
+                bar.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-md bg-brand-primary text-white font-bold">${member.name}</span>
+                        <span class="text-slate-600 font-medium">${member.dept} · Full Month Highlighted</span>
+                        ${statsHtml}
+                    </div>
+                    <button type="button" onclick="selectRosterStaffRow(${member.id})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-700">Clear Selection</button>
+                </div>`;
+                return;
+            }
+
+            const prevFrom = document.getElementById('rowEditFromDay');
+            const prevTo = document.getElementById('rowEditToDay');
+            const selFrom = prevFrom && prevFrom.getAttribute('data-staff') === String(member.id) ? Math.min(daysInMonth, Math.max(1, parseInt(prevFrom.value, 10) || defaultFrom)) : defaultFrom;
+            const selTo = prevTo && prevTo.getAttribute('data-staff') === String(member.id) ? Math.min(daysInMonth, Math.max(1, parseInt(prevTo.value, 10) || defaultTo)) : defaultTo;
+
+            const dayOpts = (selected) => {
+                let html = '';
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const wd = WEEKDAYS[new Date(state.year, state.month, d).getDay()];
+                    html += `<option value="${d}" ${d === selected ? 'selected' : ''}>${d} (${wd})</option>`;
+                }
+                return html;
+            };
+
+            bar.innerHTML = `<div class="space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-md bg-brand-primary text-white font-bold">Editing Row: ${member.name}</span>
+                        <span class="text-slate-600 font-medium">${member.dept}</span>
+                        ${statsHtml}
+                    </div>
+                    <button type="button" onclick="selectRosterStaffRow(${member.id})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-700">Done &times;</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <select id="rowEditFromDay" data-staff="${member.id}" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800">${dayOpts(selFrom)}</select>
+                    <span class="text-slate-500 font-bold">to</span>
+                    <select id="rowEditToDay" data-staff="${member.id}" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800">${dayOpts(selTo)}</select>
+                    <select id="rowEditShiftSelect" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                        <option value="M">M — Morning (10am–6pm)</option>
+                        <option value="S1">S1 — Shift 1 Split</option>
+                        <option value="S2">S2 — Shift 2 (11am–7pm)</option>
+                        <option value="S3">S3 — Shift 3 (2pm–10pm)</option>
+                        <option value="N">N — Night (P1 Only)</option>
+                        <option value="NO">NO — Night Off</option>
+                        <option value="WO">WO — Weekly Off</option>
+                        <option value="L">L — Leave</option>
+                        <option value="EL">EL — Emergency Leave</option>
+                        <option value="FH">FH — Festival Holiday</option>
+                        <option value="HD">HD — Half-Day Leave (0.5 Duty)</option>
+                        <option value="">Blank / Clear</option>
+                        <option value="NO_CHANGE">Keep Shift (Pharmacy Only)</option>
+                    </select>
+                    <select id="rowEditDeptSelect" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                        <option value="KEEP">Keep Pharmacy</option>
+                        ${PHARMACY_DEPTS.map(dp => `<option value="${dp}">${dp} (${SHORT_DEPT_MAP[dp]})</option>`).join('')}
+                    </select>
+                    <input type="text" id="rowEditReasonInput" placeholder="Note (festival / HD session / EL)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-800 w-full sm:w-48 focus:outline-none focus:ring-2 focus:ring-brand-primary">
+                    <button type="button" onclick="applyRowRangeEdit()" class="px-3 py-1.5 rounded-lg bg-brand-primary hover:bg-brand-hover text-white text-xs font-bold shadow-xs transition">Apply Range</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-1">Quick Fill:</span>
+                    <button type="button" onclick="applyRowQuickAction('M_SUN_WO')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[11px] font-semibold">All M (Sun WO)</button>
+                    <button type="button" onclick="applyRowQuickAction('ALL_M')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 text-slate-800 border border-slate-300 text-[11px] font-semibold">All M</button>
+                    <button type="button" onclick="applyRowQuickAction('SUN_WO')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-semibold">Sun &rarr; WO</button>
+                    <button type="button" onclick="applyRowQuickAction('CLEAR')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold">Clear Range</button>
+                    <span class="text-[11px] text-slate-500 ml-1">Tip: Click any single day cell on this row to edit one day.</span>
+                </div>
+            </div>`;
         }
 
         // Select Day for Availability Bar
@@ -3342,9 +3587,10 @@
                 } else if (isInchargeApprovedView) {
                     matrixSubtext.textContent = 'Present duties, Weekly Offs, Night Offs & Leaves.';
                 } else {
-                    matrixSubtext.innerHTML = 'Scheduled pharmacy (<strong class="text-brand-primary">PS / P1 / NP / FF</strong>) is shown below every duty shift across all weeks.';
+                    matrixSubtext.innerHTML = 'Scheduled pharmacy (<strong class="text-brand-primary">PS / P1 / NP / FF</strong>) is shown below every duty shift. Click any staff name to select &amp; edit their full month row.';
                 }
             }
+            renderSelectedStaffRowBar();
         }
 
         // Render Date-Wise Staff Availability Across Pharmacies
@@ -3369,13 +3615,14 @@
             }
 
             const depts = ['Pharmacy Store', 'Pharmacy 1', 'New Pharmacy', 'Pharmacy First Floor'];
-            const shiftOrder = ['M', 'S1', 'S2', 'S3', 'N'];
+            const shiftOrder = ['M', 'S1', 'S2', 'S3', 'N', 'HD'];
             const shiftNames = {
                 M: 'Morning (10am–6pm)',
                 S1: 'Shift 1 Split',
                 S2: 'Shift 2 (11am–7pm)',
                 S3: 'Shift 3 (2pm–10pm)',
                 N: 'Night (6pm–10am)',
+                HD: 'Half-Day Leave / Duty (0.5)',
                 NO: 'Night Off',
                 WO: 'Weekly Off',
                 L: 'Leave',
@@ -3397,7 +3644,7 @@
                 const presentMembers = [];
                 const offLeaveMembers = [];
                 let unassignedCount = 0;
-                const byShift = { M: [], S1: [], S2: [], S3: [], N: [] };
+                const byShift = { M: [], S1: [], S2: [], S3: [], N: [], HD: [] };
 
                 members.forEach(m => {
                     const code = m.shifts[day] || '';
@@ -3410,7 +3657,8 @@
                         offLeaveMembers.push({ name: m.name + movedNote, code, reason: offReason });
                         totalOffLeave++;
                     } else {
-                        presentMembers.push({ name: m.name + movedNote, code });
+                        const hdReason = code === 'HD' && m.leaveReasons && m.leaveReasons[day] ? String(m.leaveReasons[day]).trim() : '';
+                        presentMembers.push({ name: m.name + movedNote, code, reason: hdReason });
                         if (byShift[code]) byShift[code].push(m.name);
                         totalPresent++;
                     }
@@ -3529,9 +3777,9 @@
                 detailGrid.innerHTML = deptStats.map(stat => {
                     const presentListHTML = stat.presentMembers.length > 0
                         ? stat.presentMembers.map(p => `
-                            <div class="flex items-center justify-between py-1 px-2 rounded-lg bg-white border border-slate-100 text-xs">
-                                <span class="font-medium text-slate-800">${p.name}</span>
-                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shift-${p.code}" title="${shiftNames[p.code]}">${p.code}</span>
+                            <div class="flex items-center justify-between py-1 px-2 rounded-lg bg-white border border-slate-100 text-xs gap-2">
+                                <span class="font-medium text-slate-800 truncate">${p.name}${p.reason ? ` <span class="text-[10px] font-semibold text-fuchsia-700">(${p.reason})</span>` : ''}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 shift-${p.code}" title="${shiftNames[p.code]}${p.reason ? ' — ' + p.reason : ''}">${p.code}</span>
                             </div>
                         `).join('')
                         : `<div class="text-xs text-slate-400 italic py-1">No staff scheduled on duty</div>`;
@@ -3596,9 +3844,10 @@
                         L: 'Leave',
                         EL: 'Emergency Leave',
                         FH: 'Festival Holiday',
+                        HD: 'Half-Day Leave / Duty (0.5)',
                         Unassigned: 'Not Assigned'
                     };
-                    const rsn = (code === 'FH' || code === 'EL' || code === 'L') && member.leaveReasons && member.leaveReasons[day] ? ` (${String(member.leaveReasons[day]).trim()})` : '';
+                    const rsn = (code === 'FH' || code === 'EL' || code === 'L' || code === 'HD') && member.leaveReasons && member.leaveReasons[day] ? ` (${String(member.leaveReasons[day]).trim()})` : '';
                     const lockLabel = state.monthStatus === 'APPROVED' ? 'Approved · View Only' : 'Read-Only View';
                     showToast(`${member.name} (${day} ${MONTHS[state.month].slice(0, 3)} ${wd}) • ${effDept}: ${code} — ${timingMap[code] || code}${rsn} [${lockLabel}]`);
                     return;
@@ -3610,13 +3859,13 @@
         // Assign a Shift to a Member on a Given Day and Auto-Mark Next Day as Night Off (NO) for Night Duty (N)
         function assignMemberShiftWithNightOff(member, day, newShift) {
             member.shifts[day] = newShift;
-            if (newShift !== 'EL' && newShift !== 'L' && newShift !== 'FH' && member.leaveReasons && member.leaveReasons[day]) {
+            if (newShift !== 'EL' && newShift !== 'L' && newShift !== 'FH' && newShift !== 'HD' && member.leaveReasons && member.leaveReasons[day]) {
                 delete member.leaveReasons[day];
             }
             const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
             if (newShift === 'N' && day < daysInMonth) {
                 const nextShift = member.shifts[day + 1];
-                if (nextShift !== 'L' && nextShift !== 'EL' && nextShift !== 'FH') {
+                if (nextShift !== 'L' && nextShift !== 'EL' && nextShift !== 'FH' && nextShift !== 'HD') {
                     member.shifts[day + 1] = 'NO';
                     showToast(`Night duty on Day ${day} → Day ${day + 1} automatically set to Night Off (NO)`);
                 }
@@ -3989,7 +4238,8 @@
                 WO: 'Weekly Off',
                 L: 'Leave',
                 EL: 'Emergency Leave',
-                FH: 'Festival Holiday'
+                FH: 'Festival Holiday',
+                HD: 'Half-Day Leave / Duty (0.5)'
             };
             const shiftPalette = {
                 M: { bg: '#fef3c7', text: '#92400e', border: '#fcd34d' },
@@ -4002,6 +4252,7 @@
                 L: { bg: '#fee2e2', text: '#991b1b', border: '#fca5a5' },
                 EL: { bg: '#ffe4e6', text: '#be123c', border: '#fb7185' },
                 FH: { bg: '#ccfbf1', text: '#0f766e', border: '#5eead4' },
+                HD: { bg: '#fae8ff', text: '#86198f', border: '#d946ef' },
                 '': { bg: '#f8fafc', text: '#94a3b8', border: '#cbd5e1' }
             };
 
@@ -4185,7 +4436,7 @@
                     const movedTag = (m.dayDepts && m.dayDepts[day] && m.dayDepts[day] !== m.dept)
                         ? `  [Shifted from ${m.dept}]`
                         : '';
-                    const pdfReason = (code === 'FH' || code === 'EL' || code === 'L') && m.leaveReasons && m.leaveReasons[day] ? ` (${String(m.leaveReasons[day]).trim()})` : '';
+                    const pdfReason = (code === 'FH' || code === 'EL' || code === 'L' || code === 'HD') && m.leaveReasons && m.leaveReasons[day] ? ` (${String(m.leaveReasons[day]).trim()})` : '';
                     const timingStr = (code ? shiftTimings[code] + pdfReason : 'Not Assigned Yet') + movedTag;
                     ctx.fillStyle = code ? '#334155' : '#94a3b8';
                     ctx.font = '500 13px Inter, Arial, sans-serif';
@@ -4212,7 +4463,7 @@
 
             ctx.fillStyle = '#475569';
             ctx.font = '500 12px Inter, Arial, sans-serif';
-            ctx.fillText('Shift Key: M (10am-6pm) | N (6pm-10am) | S1 (10:30-2:30, 6-10pm) | S2 (11am-7pm) | S3 (2pm-10pm) | NO (Night Off) | WO (Off) | L (Leave) | EL (Emerg) | FH (Festival)', MARGIN_X, footY + 22);
+            ctx.fillText('Shift Key: M (10am-6pm) | N (6pm-10am) | S1 (10:30-2:30, 6-10pm) | S2 (11am-7pm) | S3 (2pm-10pm) | NO | WO | L | EL | FH | HD (0.5 Duty)', MARGIN_X, footY + 22);
             ctx.fillStyle = '#144937';
             ctx.font = 'bold 12px Inter, Arial, sans-serif';
             ctx.fillText('Tirur Mission Hospital • Daily Pharmacy Duty Update | Platform Owned by MED TECH by 55 OAKS', MARGIN_X, footY + 46);
@@ -4254,7 +4505,8 @@
                 WO: 'Weekly Off',
                 L: 'Leave',
                 EL: 'Emergency Leave',
-                FH: 'Festival Holiday Leave'
+                FH: 'Festival Holiday Leave',
+                HD: 'Half-Day Leave / Duty (0.5)'
             };
 
             let msg = `*TIRUR MISSION HOSPITAL*\n*Duty Schedule Update — ${dateStr}*\n----------------------------------\n`;
@@ -4270,7 +4522,7 @@
                     const code = m.shifts[day] || '';
                     const movedTag = (m.dayDepts && m.dayDepts[day] && m.dayDepts[day] !== m.dept) ? ` _(Shifted from ${m.dept})_` : '';
                     if (code) {
-                        const waReason = (code === 'FH' || code === 'EL' || code === 'L') && m.leaveReasons && m.leaveReasons[day] ? ` — ${String(m.leaveReasons[day]).trim()}` : '';
+                        const waReason = (code === 'FH' || code === 'EL' || code === 'L' || code === 'HD') && m.leaveReasons && m.leaveReasons[day] ? ` — ${String(m.leaveReasons[day]).trim()}` : '';
                         msg += `• ${m.name}: *${code}* (${shiftLabels[code]}${waReason})${movedTag}\n`;
                     } else {
                         msg += `• ${m.name}: _Not Assigned Yet_${movedTag}\n`;
@@ -4654,7 +4906,7 @@
                         const s = m.shifts[d];
                         if (s) assignedCount++;
                         else blankCount++;
-                        if (d > 1 && m.shifts[d - 1] === 'N' && s && s !== 'NO' && s !== 'L' && s !== 'EL' && s !== 'FH') missingNightOffs++;
+                        if (d > 1 && m.shifts[d - 1] === 'N' && s && s !== 'NO' && s !== 'L' && s !== 'EL' && s !== 'FH' && s !== 'HD') missingNightOffs++;
                         if (s === 'N' && getEffectiveDeptForDay(m, d) !== 'Pharmacy 1') wrongFloorNights++;
                     }
                 });
@@ -5308,7 +5560,7 @@
 
                             if (shMode === 'KEEP') return;
                             const existing = m.shifts[d];
-                            if (preserveLeaves && (existing === 'L' || existing === 'EL' || existing === 'FH')) return;
+                            if (preserveLeaves && (existing === 'L' || existing === 'EL' || existing === 'FH' || existing === 'HD')) return;
 
                             const wd = new Date(state.year, state.month, d).getDay();
                             const prevShift = d > 1 ? m.shifts[d - 1] : (prevContext.hasData ? prevContext.lastDayShiftById[m.id] : null);
@@ -5379,6 +5631,7 @@
                 L: 'Leave',
                 EL: 'Emergency Leave',
                 FH: 'Festival Holiday Leave',
+                HD: 'Half-Day Leave / Duty (0.5)',
                 '': 'Not Assigned'
             };
             const staffReportModal = document.getElementById('staffReportModal');
@@ -5488,7 +5741,7 @@
                     name,
                     homeDept,
                     duty: 0, M: 0, S1: 0, S2: 0, S3: 0, N: 0,
-                    WO: 0, NO: 0, L: 0, EL: 0, FH: 0, blank: 0,
+                    WO: 0, NO: 0, L: 0, EL: 0, FH: 0, HD: 0, blank: 0,
                     deptsWorked: {},
                     monthMap: {},
                     elDates: [],
@@ -5565,10 +5818,10 @@
 
                             totalEntries++;
                             if (!st.monthMap[mKey]) {
-                                st.monthMap[mKey] = { label: mLabel, duty: 0, M: 0, S1: 0, S2: 0, S3: 0, N: 0, WO: 0, NO: 0, L: 0, EL: 0, FH: 0, blank: 0 };
+                                st.monthMap[mKey] = { label: mLabel, duty: 0, M: 0, S1: 0, S2: 0, S3: 0, N: 0, WO: 0, NO: 0, L: 0, EL: 0, FH: 0, HD: 0, blank: 0 };
                             }
                             if (!overallMonthTotals.has(mKey)) {
-                                overallMonthTotals.set(mKey, { label: mLabel, duty: 0, WO: 0, NO: 0, L: 0, EL: 0, FH: 0, N: 0 });
+                                overallMonthTotals.set(mKey, { label: mLabel, duty: 0, WO: 0, NO: 0, L: 0, EL: 0, FH: 0, HD: 0, N: 0 });
                             }
                             const mm = st.monthMap[mKey];
                             const om = overallMonthTotals.get(mKey);
@@ -5588,6 +5841,10 @@
                                 st.L++; mm.L++; om.L++;
                             } else if (shift === 'FH') {
                                 st.FH++; mm.FH++; om.FH++;
+                            } else if (shift === 'HD') {
+                                st.HD++; mm.HD++; om.HD++;
+                                st.duty += 0.5; mm.duty += 0.5; om.duty += 0.5;
+                                st.deptsWorked[effDept] = (st.deptsWorked[effDept] || 0) + 0.5;
                             } else if (shift === 'EL') {
                                 st.EL++; mm.EL++; om.EL++;
                                 const elEntry = {
@@ -5621,7 +5878,7 @@
                                 dept: effDept,
                                 shift,
                                 timing: REPORT_SHIFT_LABELS[shift] || shift,
-                                reason: (shift === 'EL' || shift === 'L' || shift === 'FH') ? savedReason : ''
+                                reason: (shift === 'EL' || shift === 'L' || shift === 'FH' || shift === 'HD') ? savedReason : ''
                             });
                         }
                     });
@@ -5689,7 +5946,7 @@
                     const st = staffStatsList[0];
                     const deptBreakdown = Object.entries(st.deptsWorked).sort((a, b) => b[1] - a[1]);
                     const monthRows = Object.keys(st.monthMap).sort().map(k => st.monthMap[k]);
-                    const shiftCodes = ['M', 'S1', 'S2', 'S3', 'N', 'WO', 'NO', 'L', 'EL', 'FH'];
+                    const shiftCodes = ['M', 'S1', 'S2', 'S3', 'N', 'WO', 'NO', 'L', 'EL', 'FH', 'HD'];
 
                     body.innerHTML = `
                         <div class="rounded-xl bg-brand-ivory border border-brand-primary/20 p-4 flex flex-wrap items-center justify-between gap-3">
@@ -5703,7 +5960,7 @@
                         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
                             <div class="rounded-xl bg-brand-primary text-white p-3">
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-brand-mint">Total Duty Days</div>
-                                <div class="text-2xl font-extrabold text-brand-mint mt-1">${st.duty}</div>
+                                <div class="text-2xl font-extrabold text-brand-mint mt-1">${formatRosterCount(st.duty)}</div>
                             </div>
                             <div class="rounded-xl bg-blue-50 border border-blue-200 p-3">
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-blue-800">Night Duties (N)</div>
@@ -5718,8 +5975,8 @@
                                 <div class="text-2xl font-extrabold text-indigo-900 mt-1">${st.NO}</div>
                             </div>
                             <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
-                                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">L / FH</div>
-                                <div class="text-xl font-extrabold text-amber-900 mt-1">${st.L} <span class="text-xs font-semibold text-amber-700">L</span> · <span class="text-teal-700">${st.FH}</span> <span class="text-xs font-semibold text-teal-700">FH</span></div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">L / FH / HD</div>
+                                <div class="text-lg font-extrabold text-amber-900 mt-1">${st.L}<span class="text-[10px] font-semibold text-amber-700 ml-0.5">L</span> · <span class="text-teal-700">${st.FH}</span><span class="text-[10px] font-semibold text-teal-700 ml-0.5">FH</span> · <span class="text-fuchsia-700">${st.HD}</span><span class="text-[10px] font-semibold text-fuchsia-700 ml-0.5">HD</span></div>
                             </div>
                             <div class="rounded-xl bg-rose-50 border border-rose-300 p-3">
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-rose-800">Emergency Leave (EL)</div>
@@ -5734,7 +5991,7 @@
                                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">Pharmacies Worked</div>
                                 <div class="flex flex-wrap gap-1.5">
                                     ${deptBreakdown.length > 0
-                                        ? deptBreakdown.map(([dpt, cnt]) => `<span class="px-2.5 py-1 rounded-lg border font-bold ${DEPT_PILL_STYLES[dpt] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(dpt)}: ${cnt} day${cnt > 1 ? 's' : ''}</span>`).join('')
+                                        ? deptBreakdown.map(([dpt, cnt]) => `<span class="px-2.5 py-1 rounded-lg border font-bold ${DEPT_PILL_STYLES[dpt] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(dpt)}: ${formatRosterCount(cnt)} day${cnt === 1 ? '' : 's'}</span>`).join('')
                                         : '<span class="text-slate-400">No duty shifts assigned</span>'}
                                 </div>
                             </div>
@@ -5766,13 +6023,14 @@
                                             <th class="rep-num py-2 px-2 text-center">L</th>
                                             <th class="rep-num py-2 px-2 text-center text-rose-700">EL</th>
                                             <th class="rep-num py-2 px-2 text-center text-teal-700">FH</th>
+                                            <th class="rep-num py-2 px-2 text-center text-fuchsia-700">HD</th>
                                             <th class="rep-num py-2 px-2 text-center">Blank</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
                                         ${monthRows.map(mr => `<tr>
                                             <td class="py-1.5 px-3 font-semibold text-slate-800">${escapeHtml(mr.label)}</td>
-                                            <td class="rep-num py-1.5 px-2 text-center font-bold text-brand-primary">${mr.duty}</td>
+                                            <td class="rep-num py-1.5 px-2 text-center font-bold text-brand-primary">${formatRosterCount(mr.duty)}</td>
                                             <td class="rep-num py-1.5 px-2 text-center">${mr.M}</td>
                                             <td class="rep-num py-1.5 px-2 text-center">${mr.S1}</td>
                                             <td class="rep-num py-1.5 px-2 text-center">${mr.S2}</td>
@@ -5783,6 +6041,7 @@
                                             <td class="rep-num py-1.5 px-2 text-center text-amber-700">${mr.L}</td>
                                             <td class="rep-num py-1.5 px-2 text-center font-bold text-rose-700">${mr.EL}</td>
                                             <td class="rep-num py-1.5 px-2 text-center font-semibold text-teal-700">${mr.FH}</td>
+                                            <td class="rep-num py-1.5 px-2 text-center font-semibold text-fuchsia-700">${mr.HD}</td>
                                             <td class="rep-num py-1.5 px-2 text-center text-slate-400">${mr.blank}</td>
                                         </tr>`).join('')}
                                     </tbody>
@@ -5805,13 +6064,13 @@
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
-                                        ${st.logs.map(row => `<tr class="${row.shift === 'EL' ? 'bg-rose-50/40' : (row.shift === 'FH' ? 'bg-teal-50/40' : '')}">
+                                        ${st.logs.map(row => `<tr class="${row.shift === 'EL' ? 'bg-rose-50/40' : (row.shift === 'FH' ? 'bg-teal-50/40' : (row.shift === 'HD' ? 'bg-fuchsia-50/40' : ''))}">
                                             <td class="py-1.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(row.dateLabel)}</td>
                                             <td class="py-1.5 px-2 ${row.weekday === 'Sun' ? 'text-rose-600 font-bold' : 'text-slate-600'}">${escapeHtml(row.weekday)}</td>
                                             <td class="py-1.5 px-3 whitespace-nowrap"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-md border text-[11px] font-semibold ${DEPT_PILL_STYLES[row.dept] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(row.dept)}</span></td>
                                             <td class="rep-num py-1.5 px-2 text-center">${row.shift ? `<span class="px-2 py-0.5 rounded font-bold shift-${row.shift}">${row.shift}</span>` : '<span class="text-slate-400">—</span>'}</td>
                                             <td class="py-1.5 px-3 text-slate-600">${escapeHtml(row.timing)}</td>
-                                            <td class="py-1.5 px-3 ${row.reason ? (row.shift === 'FH' ? 'text-teal-800 font-medium' : 'text-rose-800 font-medium') : 'text-slate-400'}">${escapeHtml(row.reason || '—')}</td>
+                                            <td class="py-1.5 px-3 ${row.reason ? (row.shift === 'FH' ? 'text-teal-800 font-medium' : (row.shift === 'HD' ? 'text-fuchsia-800 font-medium' : 'text-rose-800 font-medium')) : 'text-slate-400'}">${escapeHtml(row.reason || '—')}</td>
                                         </tr>`).join('')}
                                     </tbody>
                                 </table>
@@ -5829,9 +6088,9 @@
                 }
 
                 // All Staff Summary Report
-                let aggDuty = 0, aggWO = 0, aggNO = 0, aggL = 0, aggEL = 0, aggFH = 0, aggNight = 0;
+                let aggDuty = 0, aggWO = 0, aggNO = 0, aggL = 0, aggEL = 0, aggFH = 0, aggHD = 0, aggNight = 0;
                 staffStatsList.forEach(s => {
-                    aggDuty += s.duty; aggWO += s.WO; aggNO += s.NO; aggL += s.L; aggEL += s.EL; aggFH += s.FH; aggNight += s.N;
+                    aggDuty += s.duty; aggWO += s.WO; aggNO += s.NO; aggL += s.L; aggEL += s.EL; aggFH += s.FH; aggHD += s.HD; aggNight += s.N;
                 });
                 const omRows = Array.from(overallMonthTotals.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(e => e[1]);
 
@@ -5843,7 +6102,7 @@
                         </div>
                         <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
                             <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Total Duties</div>
-                            <div class="text-2xl font-extrabold text-emerald-900 mt-1">${aggDuty}</div>
+                            <div class="text-2xl font-extrabold text-emerald-900 mt-1">${formatRosterCount(aggDuty)}</div>
                         </div>
                         <div class="rounded-xl bg-blue-50 border border-blue-200 p-3">
                             <div class="text-[10px] font-bold uppercase tracking-wider text-blue-800">Night Duties (N)</div>
@@ -5854,8 +6113,8 @@
                             <div class="text-xl font-extrabold text-slate-800 mt-1">${aggWO} <span class="text-xs font-semibold text-slate-500">WO</span> · <span class="text-indigo-700">${aggNO}</span> <span class="text-xs font-semibold text-indigo-600">NO</span></div>
                         </div>
                         <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">L / FH</div>
-                            <div class="text-xl font-extrabold text-amber-900 mt-1">${aggL} <span class="text-xs font-semibold text-amber-700">L</span> · <span class="text-teal-700">${aggFH}</span> <span class="text-xs font-semibold text-teal-700">FH</span></div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">L / FH / HD</div>
+                            <div class="text-lg font-extrabold text-amber-900 mt-1">${aggL}<span class="text-[10px] font-semibold text-amber-700 ml-0.5">L</span> · <span class="text-teal-700">${aggFH}</span><span class="text-[10px] font-semibold text-teal-700 ml-0.5">FH</span> · <span class="text-fuchsia-700">${aggHD}</span><span class="text-[10px] font-semibold text-fuchsia-700 ml-0.5">HD</span></div>
                         </div>
                         <div class="rounded-xl bg-rose-50 border border-rose-300 p-3">
                             <div class="text-[10px] font-bold uppercase tracking-wider text-rose-800">Emergency Leave (EL)</div>
@@ -5880,18 +6139,20 @@
                                         <th class="rep-num py-2 px-2 text-center">L</th>
                                         <th class="rep-num py-2 px-2 text-center text-rose-700">EL</th>
                                         <th class="rep-num py-2 px-2 text-center text-teal-700">FH</th>
+                                        <th class="rep-num py-2 px-2 text-center text-fuchsia-700">HD</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
                                     ${omRows.map(om => `<tr>
                                         <td class="py-1.5 px-3 font-semibold text-slate-800">${escapeHtml(om.label)}</td>
-                                        <td class="rep-num py-1.5 px-2 text-center font-bold text-emerald-800">${om.duty}</td>
+                                        <td class="rep-num py-1.5 px-2 text-center font-bold text-emerald-800">${formatRosterCount(om.duty)}</td>
                                         <td class="rep-num py-1.5 px-2 text-center font-semibold text-blue-700">${om.N}</td>
                                         <td class="rep-num py-1.5 px-2 text-center">${om.WO}</td>
                                         <td class="rep-num py-1.5 px-2 text-center text-indigo-700">${om.NO}</td>
                                         <td class="rep-num py-1.5 px-2 text-center text-amber-700">${om.L}</td>
                                         <td class="rep-num py-1.5 px-2 text-center font-bold text-rose-700">${om.EL}</td>
                                         <td class="rep-num py-1.5 px-2 text-center font-semibold text-teal-700">${om.FH}</td>
+                                        <td class="rep-num py-1.5 px-2 text-center font-semibold text-fuchsia-700">${om.HD}</td>
                                     </tr>`).join('')}
                                 </tbody>
                             </table>
@@ -5921,18 +6182,19 @@
                                         <th class="rep-num py-2 px-1.5 text-center">L</th>
                                         <th class="rep-num py-2 px-1.5 text-center text-rose-700">EL</th>
                                         <th class="rep-num py-2 px-1.5 text-center text-teal-700">FH</th>
+                                        <th class="rep-num py-2 px-1.5 text-center text-fuchsia-700">HD</th>
                                         <th class="rep-num py-2 px-1.5 text-center">Blank</th>
                                         <th class="report-no-print py-2 px-2 text-center">Details</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
                                     ${staffStatsList.map(st => {
-                                        const workedSummary = Object.entries(st.deptsWorked).map(([dpt, cnt]) => `${SHORT_DEPT_MAP[dpt] || dpt}:${cnt}`).join(', ') || '—';
+                                        const workedSummary = Object.entries(st.deptsWorked).map(([dpt, cnt]) => `${SHORT_DEPT_MAP[dpt] || dpt}:${formatRosterCount(cnt)}`).join(', ') || '—';
                                         return `<tr class="hover:bg-slate-50">
                                             <td class="py-1.5 px-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(st.name)}</td>
                                             <td class="py-1.5 px-2 text-slate-600 whitespace-nowrap">${escapeHtml(SHORT_DEPT_MAP[st.homeDept] || st.homeDept)}</td>
                                             <td class="py-1.5 px-2 text-[11px] font-medium text-slate-700">${escapeHtml(workedSummary)}</td>
-                                            <td class="rep-num py-1.5 px-2 text-center font-bold text-brand-primary">${st.duty}</td>
+                                            <td class="rep-num py-1.5 px-2 text-center font-bold text-brand-primary">${formatRosterCount(st.duty)}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center">${st.M}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center">${st.S1}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center">${st.S2}</td>
@@ -5943,6 +6205,7 @@
                                             <td class="rep-num py-1.5 px-1.5 text-center text-amber-700">${st.L}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center ${st.EL > 0 ? 'font-bold text-rose-700 bg-rose-50/70' : 'text-slate-400'}">${st.EL}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center ${st.FH > 0 ? 'font-bold text-teal-700 bg-teal-50/70' : 'text-slate-400'}">${st.FH}</td>
+                                            <td class="rep-num py-1.5 px-1.5 text-center ${st.HD > 0 ? 'font-bold text-fuchsia-700 bg-fuchsia-50/70' : 'text-slate-400'}">${st.HD}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center text-slate-400">${st.blank}</td>
                                             <td class="report-no-print py-1.5 px-2 text-center">
                                                 <button type="button" data-pick-report-staff="${escapeHtml(st.key)}" class="px-2 py-0.5 rounded-md bg-brand-soft hover:bg-brand-mint text-brand-dark text-[11px] font-bold">View</button>
@@ -5964,11 +6227,11 @@
                 lastReportExport = {
                     filename: `TMH_All_Staff_Report_${slug(periodLabel)}.csv`,
                     rows: [
-                        ['Staff Name', 'Home Pharmacy', 'Pharmacies Worked', 'Duty', 'M', 'S1', 'S2', 'S3', 'N', 'WO', 'NO', 'L', 'EL', 'FH', 'Blank', 'Emergency Leave Dates & Reasons'],
+                        ['Staff Name', 'Home Pharmacy', 'Pharmacies Worked', 'Duty', 'M', 'S1', 'S2', 'S3', 'N', 'WO', 'NO', 'L', 'EL', 'FH', 'HD', 'Blank', 'Emergency Leave Dates & Reasons'],
                         ...staffStatsList.map(st => [
                             st.name, st.homeDept,
-                            Object.entries(st.deptsWorked).map(([dpt, cnt]) => `${SHORT_DEPT_MAP[dpt] || dpt}:${cnt}`).join(' | '),
-                            st.duty, st.M, st.S1, st.S2, st.S3, st.N, st.WO, st.NO, st.L, st.EL, st.FH, st.blank,
+                            Object.entries(st.deptsWorked).map(([dpt, cnt]) => `${SHORT_DEPT_MAP[dpt] || dpt}:${formatRosterCount(cnt)}`).join(' | '),
+                            formatRosterCount(st.duty), st.M, st.S1, st.S2, st.S3, st.N, st.WO, st.NO, st.L, st.EL, st.FH, st.HD, st.blank,
                             st.elDates.map(r => r.reason ? `${r.dateLabel} (${r.reason})` : r.dateLabel).join(' | ')
                         ])
                     ]
