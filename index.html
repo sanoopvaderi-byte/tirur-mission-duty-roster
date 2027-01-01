@@ -3548,8 +3548,17 @@
             }
 
             const canEdit = canCurrentUserEdit();
+            const weeksForSwitch = getMonthWeeks(state.year, state.month, state.weekMode);
+            const activeWeekForSwitch = state.weekFilter !== 'ALL' ? weeksForSwitch[parseInt(state.weekFilter, 10)] : null;
+            const switchableStaff = state.deptFilter === 'ALL'
+                ? state.staff
+                : state.staff.filter(s => activeWeekForSwitch
+                    ? activeWeekForSwitch.days.some(d => getEffectiveDeptForDay(s, d) === state.deptFilter)
+                    : (s.dept === state.deptFilter || (s.dayDepts && Object.values(s.dayDepts).includes(state.deptFilter))));
+            const staffPickerHtml = `<select id="rowFocusStaffSelect" aria-label="Switch to another staff member" onchange="selectRosterStaffRow(parseInt(this.value, 10))" class="px-2 py-1 rounded-lg bg-white border border-brand-primary/35 text-[11px] font-bold text-slate-800 max-w-[160px] focus:outline-none focus:ring-2 focus:ring-brand-primary cursor-pointer">${switchableStaff.map(sm => `<option value="${sm.id}" ${sm.id === member.id ? 'selected' : ''}>${sm.name} (${SHORT_DEPT_MAP[sm.dept] || sm.dept})</option>`).join('')}</select>`;
             const statsHtml = `<span class="px-2 py-0.5 rounded-md bg-white border border-brand-primary/20 font-semibold text-slate-700">Duty: <strong class="text-brand-primary">${formatRosterCount(duty)}</strong> · WO: ${wo} · NO: ${no} · L/EL/FH/HD: ${formatRosterCount(leave)} · N: ${night}</span>`;
-            const navButtonsHtml = `<div class="flex items-center gap-1.5">
+            const navButtonsHtml = `<div class="flex flex-wrap items-center gap-1.5">
+                ${staffPickerHtml}
                 <button type="button" onclick="stepSelectedRosterStaff(-1)" title="Focus previous staff member" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-700">&larr; Prev</button>
                 <button type="button" onclick="stepSelectedRosterStaff(1)" title="Focus next staff member" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-700">Next &rarr;</button>
                 <button type="button" onclick="selectRosterStaffRow(${member.id})" class="px-2.5 py-1 rounded-lg bg-brand-dark hover:bg-brand-hover text-white text-[11px] font-semibold">Show All &times;</button>
@@ -4736,6 +4745,7 @@
                     showToast('Unsaved changes discarded on month switch');
                 }
                 state.month = parseInt(e.target.value, 10);
+                state.selectedStaffId = null;
                 loadMonthSchedule(state.year, state.month);
                 renderSchedule();
             });
@@ -4749,6 +4759,7 @@
                     showToast('Unsaved changes discarded on year switch');
                 }
                 state.year = parseInt(e.target.value, 10);
+                state.selectedStaffId = null;
                 loadMonthSchedule(state.year, state.month);
                 renderSchedule();
             });
@@ -5004,6 +5015,7 @@
                 const note = noteInput.value.trim() || 'Week Offs & duty schedule submitted by Pharmacy In-Charge for Admin approval';
                 const ok = await persistMonthSchedule(state.year, state.month, state.adminName, note, true, 'PENDING_APPROVAL');
                 if (!ok) return false;
+                state.selectedStaffId = null;
                 noteInput.value = '';
                 renderSchedule();
                 showToast('Approval requisition saved & sent to Admin!');
@@ -5063,11 +5075,14 @@
                 const note = noteInput.value.trim() || (wasApproved ? 'Approved schedule updated by Admin' : 'Approved & locked by Admin (Admin-only edit access)');
                 const ok = await persistMonthSchedule(state.year, state.month, state.adminName, note, true, 'APPROVED');
                 if (!ok) return;
+                const hadFocus = state.selectedStaffId !== null;
+                state.selectedStaffId = null;
                 noteInput.value = '';
                 renderSchedule();
-                showToast(wasApproved
+                const baseMsg = wasApproved
                     ? 'Approved schedule saved to cloud (Admin-Only Edit Access)!'
-                    : 'Schedule Approved & Published to cloud!');
+                    : 'Schedule Approved & Published to cloud!';
+                showToast(hadFocus ? `${baseMsg} All staff unlocked — choose another name.` : baseMsg);
             });
 
             // Save Draft (Keep Current Workflow Status & Keep Editing)
@@ -5078,12 +5093,15 @@
                 const targetStatus = state.authRole === 'incharge' ? 'DRAFT' : state.monthStatus;
                 const ok = await persistMonthSchedule(state.year, state.month, state.adminName, note, true, targetStatus);
                 if (!ok) return;
+                const hadFocus = state.selectedStaffId !== null;
+                state.selectedStaffId = null;
                 renderSchedule();
-                showToast('Draft saved to cloud!');
+                showToast(hadFocus ? 'Draft saved to cloud! All staff unlocked — choose another name.' : 'Draft saved to cloud!');
             });
 
             // Discard Unsaved Changes
             document.getElementById('discardChangesBtn').addEventListener('click', () => {
+                state.selectedStaffId = null;
                 loadMonthSchedule(state.year, state.month);
                 document.getElementById('adminSaveNoteInput').value = '';
                 renderSchedule();
