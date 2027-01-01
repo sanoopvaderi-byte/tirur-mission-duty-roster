@@ -74,6 +74,7 @@
         .shift-S2 { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; } /* Shift 2 (11am-7pm) - Green */
         .shift-S3 { background-color: #ffedd5; color: #9a3412; border: 1px solid #fdba74; } /* Shift 3 (2pm-10pm) - Orange */
         .shift-WO { background-color: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; } /* Weekly Off - Slate */
+        .shift-NO { background-color: #e0e7ff; color: #3730a3; border: 1px solid #a5b4fc; } /* Night Off - Indigo */
         .shift-L { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }  /* Leave - Red */
         .shift-EL { background-color: #ffe4e6; color: #be123c; border: 1px dashed #fb7185; } /* Emergency Leave - Rose */
 
@@ -517,6 +518,7 @@
                     <span class="px-2 py-1 rounded-md font-semibold shift-S2">S2 = Shift 2 (11am–7pm)</span>
                     <span class="px-2 py-1 rounded-md font-semibold shift-S3">S3 = Shift 3 (2pm–10pm)</span>
                     <span class="px-2 py-1 rounded-md font-semibold shift-WO">WO = Weekly Off</span>
+                    <span class="px-2 py-1 rounded-md font-semibold shift-NO">NO = Night Off (After N)</span>
                     <span class="px-2 py-1 rounded-md font-semibold shift-L">L = Leave</span>
                     <span class="px-2 py-1 rounded-md font-semibold shift-EL">EL = Emergency Leave</span>
                 </div>
@@ -625,7 +627,7 @@
         <!-- Print-Only Signature Footer -->
         <div class="hidden print-only mt-3 pt-2 flex justify-between items-end text-[8px] text-slate-700">
             <div>
-                <div>* Timings: M (10am–6pm) | N (6pm–10am) | S1 (10:30am–2:30pm, 6pm–10pm) | S2 (11am–7pm) | S3 (2pm–10pm) | WO = Weekly Off | L = Leave | EL = Emergency Leave.</div>
+                <div>* Timings: M (10am–6pm) | N (6pm–10am) | S1 (10:30am–2:30pm, 6pm–10pm) | S2 (11am–7pm) | S3 (2pm–10pm) | WO = Weekly Off | NO = Night Off (Next day after Night duty) | L = Leave | EL = Emergency Leave.</div>
                 <div class="mt-0.5">* Pharmacies (below shift): PS = Pharmacy Store | P1 = Pharmacy 1 | NP = New Pharmacy | FF = Pharmacy First Floor.</div>
                 <div class="mt-1 font-semibold text-[#144937]">Schedule Platform Owned &amp; Powered by MED TECH by 55 OAKS</div>
             </div>
@@ -684,8 +686,11 @@
                 <span>Shift 3 (2pm–10pm)</span><span class="px-1.5 py-0.5 rounded shift-S3 font-bold">S3</span>
             </button>
             <div class="grid grid-cols-2 gap-1 pt-1 mt-1 border-t border-slate-100">
-                <button data-shift="WO" class="col-span-2 text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 flex items-center justify-between font-medium transition">
+                <button data-shift="WO" class="text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 flex items-center justify-between font-medium transition">
                     <span>Weekly Off</span><span class="px-1.5 py-0.5 rounded shift-WO font-bold">WO</span>
+                </button>
+                <button data-shift="NO" class="admin-only-shift-opt text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 flex items-center justify-between font-medium transition">
+                    <span>Night Off</span><span class="px-1.5 py-0.5 rounded shift-NO font-bold">NO</span>
                 </button>
                 <button data-shift="L" class="text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 flex items-center justify-between font-medium transition">
                     <span>Leave</span><span class="px-1.5 py-0.5 rounded shift-L font-bold">L</span>
@@ -746,8 +751,9 @@
                             <option value="Pharmacy First Floor">Pharmacy First Floor</option>
                         </select>
                         <select id="weeklyModeSelect" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-primary">
-                            <option value="7day">7-Day Weeks (1–7, 8–14, 15–21, 22–28, 29+)</option>
+                            <option value="monSat">Mon–Sat Rotation (New Week Every Monday)</option>
                             <option value="monSun">Calendar Weeks (Mon–Sun)</option>
+                            <option value="7day">7-Day Weeks (1–7, 8–14, 15–21, 22–28, 29+)</option>
                         </select>
                         <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700 cursor-pointer whitespace-nowrap">
                             <input type="checkbox" id="weeklyPreserveLeavesChk" checked class="accent-[#144937]">
@@ -1221,9 +1227,9 @@
             });
         }
 
-        const SHIFT_CYCLE = ['M', 'S1', 'S2', 'S3', 'N', 'WO', 'L', 'EL', ''];
+        const SHIFT_CYCLE = ['M', 'S1', 'S2', 'S3', 'N', 'NO', 'WO', 'L', 'EL', ''];
         function isOffOrLeaveShift(shift) {
-            return shift === 'WO' || shift === 'L' || shift === 'EL';
+            return shift === 'WO' || shift === 'NO' || shift === 'L' || shift === 'EL';
         }
         const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const MONTHS = [
@@ -1311,7 +1317,7 @@
             return {
                 year: row.year,
                 month: row.month,
-                weekMode: row.week_mode || row.weekMode || '7day',
+                weekMode: row.week_mode || row.weekMode || 'monSat',
                 status,
                 approvedByAdmin: status === 'APPROVED',
                 submittedAt: row.submitted_at || row.submittedAt || null,
@@ -1520,7 +1526,7 @@
             showCalendar: false,
             deptFilter: 'ALL',
             weekFilter: 'ALL',
-            weekMode: '7day',
+            weekMode: 'monSat',
             authRole: 'none', // 'none' | 'incharge' | 'admin'
             isAdminMode: false, // synchronized cleanly with canCurrentUserEdit()
             adminName: 'Pharmacy In-Charge',
@@ -1561,12 +1567,13 @@
             getAllSavedMonthPayloads().forEach(parsed => {
                 if (parsed && parsed.status === 'PENDING_APPROVAL') {
                     const reqDays = new Date(parsed.year, parsed.month + 1, 0).getDate();
-                    let dutyCount = 0, woCount = 0, nightCount = 0;
+                    let dutyCount = 0, woCount = 0, noCount = 0, nightCount = 0;
                     (parsed.staff || []).forEach(m => {
                         for (let d = 1; d <= reqDays; d++) {
                             const s = m.shifts && m.shifts[d];
                             if (!s) continue;
                             if (s === 'WO') woCount++;
+                            else if (s === 'NO') noCount++;
                             else if (s !== 'L' && s !== 'EL') {
                                 dutyCount++;
                                 if (s === 'N') nightCount++;
@@ -1581,6 +1588,7 @@
                         submittedNote: parsed.submittedNote || 'Week Offs & duty schedule submitted for Admin approval',
                         dutyCount,
                         woCount,
+                        noCount,
                         nightCount
                     });
                 }
@@ -1618,53 +1626,69 @@
             if (ok) showToast(`${MONTHS[month]} ${year} returned to Pharmacy In-Charge Draft`);
         }
 
-        // Build Week Definitions for a Month ('7day' blocks or 'monSun' calendar weeks)
-        function getMonthWeeks(year, month, mode = state.weekMode || '7day') {
+        // Build Week Definitions for a Month ('monSat' Mon–Sat rotation, 'monSun' calendar weeks, or '7day' blocks)
+        function getMonthWeeks(year, month, mode = state.weekMode || 'monSat') {
             const daysInMonth = new Date(year, month + 1, 0).getDate();
             const weeks = [];
-            if (mode === 'monSun') {
+            const buildWeekObj = (idx, days, isMonSat) => {
+                if (!isMonSat) {
+                    return {
+                        index: idx,
+                        label: `Week ${idx + 1}`,
+                        shortLabel: `W${idx + 1}`,
+                        startDay: days[0],
+                        endDay: days[days.length - 1],
+                        rangeLabel: `${days[0]}–${days[days.length - 1]}`,
+                        days
+                    };
+                }
+                const rotationDays = days.filter(d => new Date(year, month, d).getDay() !== 0);
+                const sundayDay = days.find(d => new Date(year, month, d).getDay() === 0) || null;
+                let rangeLabel = `${days[0]}–${days[days.length - 1]}`;
+                if (rotationDays.length > 0 && sundayDay !== null) {
+                    const rFirst = rotationDays[0];
+                    const rLast = rotationDays[rotationDays.length - 1];
+                    const rSpan = rFirst === rLast ? `${rFirst}` : `${rFirst}–${rLast}`;
+                    rangeLabel = `${rSpan} + Sun ${sundayDay}`;
+                } else if (rotationDays.length > 0) {
+                    const rFirst = rotationDays[0];
+                    const rLast = rotationDays[rotationDays.length - 1];
+                    rangeLabel = rFirst === rLast ? `${rFirst}` : `${rFirst}–${rLast}`;
+                } else if (sundayDay !== null) {
+                    rangeLabel = `Sun ${sundayDay}`;
+                }
+                return {
+                    index: idx,
+                    label: `Week ${idx + 1} (Mon–Sat)`,
+                    shortLabel: `W${idx + 1}`,
+                    startDay: days[0],
+                    endDay: days[days.length - 1],
+                    rotationDays,
+                    sundayDay,
+                    rangeLabel,
+                    days
+                };
+            };
+            if (mode === 'monSun' || mode === 'monSat') {
+                const isMonSat = mode === 'monSat';
                 let currentDays = [];
                 for (let d = 1; d <= daysInMonth; d++) {
                     const wd = new Date(year, month, d).getDay();
                     if (d > 1 && wd === 1 && currentDays.length > 0) {
-                        const idx = weeks.length;
-                        weeks.push({
-                            index: idx,
-                            label: `Week ${idx + 1}`,
-                            shortLabel: `W${idx + 1}`,
-                            startDay: currentDays[0],
-                            endDay: currentDays[currentDays.length - 1],
-                            days: currentDays
-                        });
+                        weeks.push(buildWeekObj(weeks.length, currentDays, isMonSat));
                         currentDays = [];
                     }
                     currentDays.push(d);
                 }
                 if (currentDays.length > 0) {
-                    const idx = weeks.length;
-                    weeks.push({
-                        index: idx,
-                        label: `Week ${idx + 1}`,
-                        shortLabel: `W${idx + 1}`,
-                        startDay: currentDays[0],
-                        endDay: currentDays[currentDays.length - 1],
-                        days: currentDays
-                    });
+                    weeks.push(buildWeekObj(weeks.length, currentDays, isMonSat));
                 }
             } else {
                 for (let start = 1; start <= daysInMonth; start += 7) {
                     const end = Math.min(start + 6, daysInMonth);
                     const days = [];
                     for (let d = start; d <= end; d++) days.push(d);
-                    const idx = weeks.length;
-                    weeks.push({
-                        index: idx,
-                        label: `Week ${idx + 1}`,
-                        shortLabel: `W${idx + 1}`,
-                        startDay: start,
-                        endDay: end,
-                        days
-                    });
+                    weeks.push(buildWeekObj(weeks.length, days, false));
                 }
             }
             return weeks;
@@ -1769,6 +1793,8 @@
                     } else {
                         if (weekday === offWeekday) {
                             member.shifts[d] = 'WO';
+                        } else if (d > 1 && member.shifts[d - 1] === 'N') {
+                            member.shifts[d] = 'NO';
                         } else if (member.dept === 'Pharmacy 1' && (d + idx) % 6 === 4) {
                             member.shifts[d] = 'N';
                         } else {
@@ -1805,7 +1831,7 @@
                     if (m.id <= 4 && m.fixedDept === undefined) m.fixedDept = true;
                     if (m.id === 4 && m.name === 'Jefna') m.name = 'Jafna';
                 });
-                state.weekMode = parsed.weekMode || '7day';
+                state.weekMode = parsed.weekMode || 'monSat';
                 state.weekFilter = 'ALL';
                 state.lastUpdated = parsed.lastUpdated || null;
                 state.lastUpdatedBy = parsed.lastUpdatedBy || null;
@@ -1824,7 +1850,7 @@
 
             // New month starts completely blank until In-Charge fills & Admin approves
             state.staff = buildBlankStaffList(year, month);
-            state.weekMode = '7day';
+            state.weekMode = 'monSat';
             state.weekFilter = 'ALL';
             state.lastUpdated = null;
             state.lastUpdatedBy = null;
@@ -1859,7 +1885,7 @@
             const payload = {
                 year,
                 month,
-                weekMode: state.weekMode || '7day',
+                weekMode: state.weekMode || 'monSat',
                 status: targetStatus,
                 approvedByAdmin: targetStatus === 'APPROVED',
                 submittedAt,
@@ -1942,6 +1968,7 @@
             let todayPresent = 0;
             let totalDuty = 0;
             let totalWO = 0;
+            let totalNO = 0;
             let totalLeave = 0;
 
             state.staff.forEach(m => {
@@ -1951,6 +1978,7 @@
                     const s = m.shifts[d];
                     if (!s) continue;
                     if (s === 'WO') totalWO++;
+                    else if (s === 'NO') totalNO++;
                     else if (s === 'L' || s === 'EL') totalLeave++;
                     else totalDuty++;
                 }
@@ -1979,10 +2007,12 @@
                     </div>
                 </div>
                 <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Weekly Off (WO)</div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Weekly Off &amp; Night Off</div>
                     <div class="mt-1 flex items-baseline gap-2">
                         <span class="text-2xl font-extrabold text-slate-800">${totalWO}</span>
-                        <span class="text-xs font-semibold text-slate-500">Days</span>
+                        <span class="text-xs font-semibold text-slate-500">WO</span>
+                        <span class="text-2xl font-extrabold text-indigo-700 ml-1">${totalNO}</span>
+                        <span class="text-xs font-semibold text-indigo-600">NO</span>
                     </div>
                 </div>
                 <div class="rounded-xl bg-rose-50 border border-rose-200 p-3">
@@ -2173,7 +2203,7 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-bold text-slate-900">${MONTHS[req.month]} ${req.year}</span>
                                 <span class="text-[11px] text-slate-600">By ${req.submittedBy} (${req.submittedAt})</span>
-                                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold">${req.dutyCount} Duties · ${req.woCount} WO · ${req.nightCount} N</span>
+                                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold">${req.dutyCount} Duties · ${req.woCount} WO · ${req.noCount} NO · ${req.nightCount} N</span>
                                 <span class="text-[11px] italic text-sky-900">"${req.submittedNote}"</span>
                             </div>
                             <div class="flex items-center gap-1.5">
@@ -2336,12 +2366,14 @@
                 if (readinessEl) {
                     const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
                     let blankCells = 0;
+                    let missingNightOffs = 0;
                     let wrongFloorNights = 0;
                     let floorIssues = 0;
                     state.staff.forEach(m => {
                         for (let d = 1; d <= daysInMonth; d++) {
                             const s = m.shifts[d];
                             if (!s) blankCells++;
+                            if (d > 1 && m.shifts[d - 1] === 'N' && s && s !== 'NO' && s !== 'L' && s !== 'EL') missingNightOffs++;
                             if (s === 'N' && getEffectiveDeptForDay(m, d) !== 'Pharmacy 1') wrongFloorNights++;
                         }
                     });
@@ -2365,7 +2397,10 @@
                             }
                         }
                     }
-                    if (wrongFloorNights > 0) {
+                    if (missingNightOffs > 0) {
+                        readinessEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md border bg-rose-100 text-rose-800 border-rose-300';
+                        readinessEl.textContent = `⚠️ ${missingNightOffs} Night→Night Off conflict${missingNightOffs > 1 ? 's' : ''}`;
+                    } else if (wrongFloorNights > 0) {
                         readinessEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md border bg-rose-100 text-rose-800 border-rose-300';
                         readinessEl.textContent = `⚠️ ${wrongFloorNights} Night shift outside Pharmacy 1`;
                     } else if (blankCells > 0) {
@@ -2708,10 +2743,22 @@
                 const hasAnyShift = staffList.some(m => Boolean(m.shifts[d]));
                 if (!hasAnyShift) continue;
 
-                // A. Keep Night (N) strictly in Pharmacy 1
+                // A. Enforce Night Off (NO) next day after Night (N), relocating WO within week if needed, and keep N strictly in Pharmacy 1
                 if (assignP1Night) {
+                    const weekObj = weeks ? getWeekForDay(d, weeks) : null;
                     staffList.forEach(m => {
-                        if (m.shifts[d] === 'N' && getEffectiveDeptForDay(m, d) !== 'Pharmacy 1') {
+                        const prevS = d > 1 ? m.shifts[d - 1] : (usePrev && prevContext ? prevContext.lastDayShiftById[m.id] : null);
+                        if (prevS === 'N') {
+                            const curS = m.shifts[d];
+                            if (isLockedManualDay(m, d)) return;
+                            const wasWo = curS === 'WO';
+                            m.shifts[d] = 'NO';
+                            if (wasWo && weekObj) {
+                                const altDays = weekObj.days.filter(ad => ad !== d && m.shifts[ad] === 'M' && !(ad > 1 && m.shifts[ad - 1] === 'N'));
+                                altDays.sort((da, db) => (da > d ? 0 : 1) - (db > d ? 0 : 1));
+                                if (altDays.length > 0) m.shifts[altDays[0]] = 'WO';
+                            }
+                        } else if (m.shifts[d] === 'N' && getEffectiveDeptForDay(m, d) !== 'Pharmacy 1') {
                             m.shifts[d] = 'M';
                         }
                     });
@@ -2796,6 +2843,9 @@
                         if (nightCands.length > 0) {
                             const wObj = weeks ? getWeekForDay(d, weeks) : null;
                             nightCands.sort((a, b) => {
+                                const noYesterdayA = (d > 1 && a.shifts[d - 1] === 'NO') ? 1 : 0;
+                                const noYesterdayB = (d > 1 && b.shifts[d - 1] === 'NO') ? 1 : 0;
+                                if (noYesterdayA !== noYesterdayB) return noYesterdayA - noYesterdayB;
                                 const woTomorrowA = (d < daysInMonth && a.shifts[d + 1] === 'WO') ? 1 : 0;
                                 const woTomorrowB = (d < daysInMonth && b.shifts[d + 1] === 'WO') ? 1 : 0;
                                 if (woTomorrowA !== woTomorrowB) return woTomorrowA - woTomorrowB;
@@ -2816,7 +2866,7 @@
             }
         }
 
-        // Apply Smart Weekly Rotation Schedule (Pharmacies + Night ONLY on Pharmacy 1)
+        // Apply Smart Weekly Rotation Schedule (Pharmacies + Night ONLY on Pharmacy 1 + Next-Day Night Off 'NO')
         function applySmartWeeklyRotation({ rotationScope, weekMode, shiftMode, preserveLeaves, continueFromPrev = false, preserveManualWo = false }) {
             if (!canCurrentUserEdit()) return;
             const { year, month } = state;
@@ -2887,7 +2937,7 @@
                             return;
                         }
 
-                        // Pre-plan Day/Evening/Rule shifts & even WOs (Night N assigned sequentially for Pharmacy 1 only)
+                        // Pre-plan Day/Evening/Rule shifts & even WOs (Night N + Night Off NO assigned sequentially for Pharmacy 1 only)
                         const dayOffCounts = new Array(weekLen).fill(0);
                         const hasManualWoById = {};
                         cohort.forEach(m => {
@@ -2902,6 +2952,7 @@
                         });
 
                         const woDayIdxById = {};
+                        const noDayIdxById = {};
 
                         // 1. Lock fixed-WO rules (Farha/Jahana Sun WO) & fixed Store Sat/Sun WO unless manual WO already set
                         cohort.forEach((member, idx) => {
@@ -2931,7 +2982,19 @@
                             }
                         });
 
-                        // 2. Distribute Weekly Offs (WO) evenly across cohort (skipping members who already have manual WO)
+                        // 2. Reserve Day 1 Night Off (NO) if Week 1 continues from previous month's Night (N)
+                        if (wIdx === 0 && usePrev) {
+                            cohort.forEach(member => {
+                                if (prevContext.lastDayShiftById[member.id] === 'N') {
+                                    if (!isManualLocked(member, w.days[0])) {
+                                        noDayIdxById[member.id] = 0;
+                                        dayOffCounts[0]++;
+                                    }
+                                }
+                            });
+                        }
+
+                        // 3. Distribute Weekly Offs (WO) evenly across cohort (skipping members who already have manual WO)
                         const ffPreferredOrder = [1, 3, 5, 2, 4, 0, 6];
                         cohort.forEach((member, idx) => {
                             if (woDayIdxById[member.id] !== undefined) return;
@@ -2953,6 +3016,7 @@
                                     ? ffPreferredOrder[(idx + offset) % ffPreferredOrder.length]
                                     : (idx + wIdx + offset) % weekLen;
                                 if (di >= weekLen) continue;
+                                if (weekLen > 1 && noDayIdxById[member.id] === di) continue;
                                 if (isManualLocked(member, w.days[di])) continue;
                                 const score = dayOffCounts[di] + (is10pmSpecialist && weekClosing10pmWoDays.has(di) ? 100 : 0);
                                 if (score < bestScore) {
@@ -2960,8 +3024,8 @@
                                     bestDi = di;
                                 }
                             }
-                            if (bestDi === null) bestDi = 0;
-                            if (isManualLocked(member, w.days[bestDi])) {
+                            if (bestDi === null) bestDi = (noDayIdxById[member.id] === 0 && weekLen > 1) ? 1 : 0;
+                            if (noDayIdxById[member.id] === bestDi || isManualLocked(member, w.days[bestDi])) {
                                 woDayIdxById[member.id] = null;
                             } else {
                                 woDayIdxById[member.id] = bestDi;
@@ -2991,7 +3055,9 @@
                                     return;
                                 }
 
-                                if (di === woDayIdxById[member.id]) {
+                                if (di === noDayIdxById[member.id]) {
+                                    member.shifts[d] = 'NO';
+                                } else if (di === woDayIdxById[member.id]) {
                                     member.shifts[d] = 'WO';
                                 } else {
                                     member.shifts[d] = 'M';
@@ -3002,7 +3068,7 @@
                 });
             }
 
-            // Enforce Exact 3 daily on FF + Night (N) ONLY on Pharmacy 1 + Min 7 daily on Pharmacy 1 & New Pharmacy
+            // Enforce Exact 3 daily on FF + Night (N) ONLY on Pharmacy 1 + Next-Day NO + Min 7 daily on Pharmacy 1 & New Pharmacy
             balanceDailyFloorHeadcounts(state.staff, year, month, rotationScope, shiftMode === 'balanced', weeks, assignments, preserveLeaves, prevContext, usePrev, preserveManualWo);
 
             state.hasUnsavedChanges = true;
@@ -3040,7 +3106,7 @@
             if (weekSelect) {
                 const prevVal = String(weekFilter);
                 weekSelect.innerHTML = `<option value="ALL">All Weeks (Full Month)</option>` +
-                    weeks.map(w => `<option value="${w.index}">${w.label} (Days ${w.startDay}–${w.endDay})</option>`).join('');
+                    weeks.map(w => `<option value="${w.index}">${w.label} (${w.rangeLabel || (w.startDay + '–' + w.endDay)})</option>`).join('');
                 if (prevVal !== 'ALL' && weeks[parseInt(prevVal, 10)]) {
                     weekSelect.value = prevVal;
                 } else {
@@ -3068,9 +3134,9 @@
                 <th colspan="2" class="sticky-col-1 bg-brand-soft/90 py-1 px-3 border-r border-slate-300 text-left">Weekly Pharmacy Blocks</th>`;
             visibleWeeks.forEach((w, idx) => {
                 const bgTint = idx % 2 === 0 ? 'bg-brand-soft/75 text-brand-dark' : 'bg-emerald-50/80 text-brand-primary';
-                weekRowHTML += `<th colspan="${w.days.length}" class="py-1 px-1 text-center border-r-2 border-brand-primary/35 ${bgTint}">${w.label} (${w.startDay}–${w.endDay})</th>`;
+                weekRowHTML += `<th colspan="${w.days.length}" class="py-1 px-1 text-center border-r-2 border-brand-primary/35 ${bgTint}">${w.label} (${w.rangeLabel || (w.startDay + '–' + w.endDay)})</th>`;
             });
-            weekRowHTML += `<th colspan="${canRemoveStaff ? 5 : 4}" class="bg-slate-200/70 py-1 px-2 text-center border-l border-slate-300">${activeWeekObj ? activeWeekObj.shortLabel : 'Month'} Attendance</th></tr>`;
+            weekRowHTML += `<th colspan="${canRemoveStaff ? 6 : 5}" class="bg-slate-200/70 py-1 px-2 text-center border-l border-slate-300">${activeWeekObj ? activeWeekObj.shortLabel : 'Month'} Attendance</th></tr>`;
 
             let headHTML = weekRowHTML + `<tr>
                 <th class="sticky-col-1 bg-slate-100 py-2 px-2 sm:px-3 border-r border-slate-300 min-w-[98px] sm:min-w-[145px]">Staff Name</th>
@@ -3091,6 +3157,7 @@
             headHTML += `
                 <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-300 min-w-[46px]" title="Total Present Working Duties">Duty</th>
                 <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-200 min-w-[40px]" title="Weekly Offs">WO</th>
+                <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-200 min-w-[40px]" title="Night Offs (After Night Duty)">NO</th>
                 <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-200 min-w-[42px]" title="Leaves (L / EL)">L/EL</th>
                 <th class="sum-col py-2 px-2 text-center bg-slate-200/70 border-l border-slate-200 min-w-[38px]" title="Night Duties">N</th>
                 ${canRemoveStaff ? '<th class="no-print py-2 px-2 text-center bg-slate-100 border-l border-slate-200 w-9"></th>' : ''}
@@ -3120,6 +3187,7 @@
             filteredStaff.forEach(member => {
                 let dutyCount = 0;
                 let woCount = 0;
+                let noCount = 0;
                 let leaveCount = 0;
                 let nightCount = 0;
 
@@ -3156,6 +3224,8 @@
 
                     if (shift === 'WO') {
                         woCount++;
+                    } else if (shift === 'NO') {
+                        noCount++;
                     } else if (shift === 'L' || shift === 'EL') {
                         leaveCount++;
                     } else if (shift) {
@@ -3169,11 +3239,15 @@
 
                     const dayDept = (member.dayDepts && member.dayDepts[d]) ? member.dayDepts[d] : null;
                     const effDeptForCell = dayDept || member.dept;
+                    const prevShift = d > 1 ? member.shifts[d - 1] : null;
+                    const isClopening = prevShift === 'N' && shift && shift !== 'NO' && shift !== 'L' && shift !== 'EL';
                     const isWrongFloorNight = effDeptForCell !== 'Pharmacy 1' && shift === 'N';
-                    const hasCellAlert = isWrongFloorNight;
-                    const adminTitle = isWrongFloorNight
-                        ? 'Warning: Night duty (N) is only for Pharmacy 1!'
-                        : 'Click to view & select duty shift';
+                    const hasCellAlert = isClopening || isWrongFloorNight;
+                    const adminTitle = isClopening
+                        ? 'Warning: Night duty (N) must be followed by Night Off (NO) next day!'
+                        : (isWrongFloorNight
+                            ? 'Warning: Night duty (N) is only for Pharmacy 1!'
+                            : 'Click to view & select duty shift');
 
                     const cellInteractionAttrs = isAdminMode
                         ? `onclick="openShiftMenu(event, ${member.id}, ${d}, this)" oncontextmenu="openShiftMenu(event, ${member.id}, ${d}, this)" title="${adminTitle}"`
@@ -3205,6 +3279,7 @@
                 bodyHTML += `
                     <td class="py-1.5 px-2 text-center font-bold text-slate-800 bg-slate-50 border-l border-slate-300">${dutyCount}</td>
                     <td class="py-1.5 px-2 text-center font-semibold text-slate-600 bg-slate-50 border-l border-slate-200">${woCount}</td>
+                    <td class="py-1.5 px-2 text-center font-semibold text-indigo-700 bg-slate-50 border-l border-slate-200">${noCount}</td>
                     <td class="py-1.5 px-2 text-center font-semibold text-rose-700 bg-slate-50 border-l border-slate-200">${leaveCount}</td>
                     <td class="py-1.5 px-2 text-center font-semibold text-blue-700 bg-slate-50 border-l border-slate-200">${nightCount}</td>
                     ${canRemoveStaff ? `<td class="no-print py-1.5 px-1 text-center border-l border-slate-200">
@@ -3258,7 +3333,7 @@
                         ? 'Calendar is hidden. Click Show Calendar to view or edit.'
                         : 'Calendar is hidden. Click Show Calendar to view.';
                 } else if (isInchargeApprovedView) {
-                    matrixSubtext.textContent = 'Present duties, Weekly Offs & Leaves.';
+                    matrixSubtext.textContent = 'Present duties, Weekly Offs, Night Offs & Leaves.';
                 } else {
                     matrixSubtext.innerHTML = 'Scheduled pharmacy (<strong class="text-brand-primary">PS / P1 / NP / FF</strong>) is shown below every duty shift across all weeks.';
                 }
@@ -3294,6 +3369,7 @@
                 S2: 'Shift 2 (11am–7pm)',
                 S3: 'Shift 3 (2pm–10pm)',
                 N: 'Night (6pm–10am)',
+                NO: 'Night Off',
                 WO: 'Weekly Off',
                 L: 'Leave',
                 EL: 'Emergency Leave'
@@ -3507,6 +3583,7 @@
                         S2: 'Shift 2 (11am–7pm)',
                         S3: 'Shift 3 (2pm–10pm)',
                         WO: 'Weekly Off',
+                        NO: 'Night Off',
                         L: 'Leave',
                         EL: 'Emergency Leave',
                         Unassigned: 'Not Assigned'
@@ -3519,11 +3596,19 @@
             showToast('Schedule is locked (Read-Only). Only editable during In-Charge Draft or by Admin.');
         }
 
-        // Assign a Shift to a Member on a Given Day
+        // Assign a Shift to a Member on a Given Day and Auto-Mark Next Day as Night Off (NO) for Night Duty (N)
         function assignMemberShiftWithNightOff(member, day, newShift) {
             member.shifts[day] = newShift;
             if (newShift !== 'EL' && newShift !== 'L' && member.leaveReasons && member.leaveReasons[day]) {
                 delete member.leaveReasons[day];
+            }
+            const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+            if (newShift === 'N' && day < daysInMonth) {
+                const nextShift = member.shifts[day + 1];
+                if (nextShift !== 'L' && nextShift !== 'EL') {
+                    member.shifts[day + 1] = 'NO';
+                    showToast(`Night duty on Day ${day} → Day ${day + 1} automatically set to Night Off (NO)`);
+                }
             }
         }
 
@@ -3569,7 +3654,11 @@
                 const shiftBadge = curShift
                     ? `<span class="px-1.5 py-0.5 rounded font-bold shift-${curShift}">${curShift}</span>`
                     : `<span class="px-1.5 py-0.5 rounded border border-dashed border-slate-300 text-slate-400">Blank</span>`;
-                curInfoEl.innerHTML = `${shiftBadge} <span>@ <strong>${effDept}</strong></span>`;
+                const prevShift = day > 1 ? member.shifts[day - 1] : null;
+                const nightOffHint = prevShift === 'N'
+                    ? `<span class="text-[10px] font-bold text-indigo-700">• Had Night yesterday → NO</span>`
+                    : '';
+                curInfoEl.innerHTML = `${shiftBadge} <span>@ <strong>${effDept}</strong></span> ${nightOffHint}`;
             }
 
             // Always show full shift & pharmacy controls in edit mode (both Admin and In-Charge Draft)
@@ -3885,6 +3974,7 @@
                 S1: 'Shift 1 Split (10:30 AM - 2:30 PM, 6:00 PM - 10:00 PM)',
                 S2: 'Shift 2 (11:00 AM - 7:00 PM)',
                 S3: 'Shift 3 Evening (2:00 PM - 10:00 PM)',
+                NO: 'Night Off',
                 WO: 'Weekly Off',
                 L: 'Leave',
                 EL: 'Emergency Leave'
@@ -3895,6 +3985,7 @@
                 S1: { bg: '#f3e8ff', text: '#6b21a8', border: '#d8b4fe' },
                 S2: { bg: '#dcfce7', text: '#166534', border: '#86efac' },
                 S3: { bg: '#ffedd5', text: '#9a3412', border: '#fdba74' },
+                NO: { bg: '#e0e7ff', text: '#3730a3', border: '#a5b4fc' },
                 WO: { bg: '#f1f5f9', text: '#475569', border: '#cbd5e1' },
                 L: { bg: '#fee2e2', text: '#991b1b', border: '#fca5a5' },
                 EL: { bg: '#ffe4e6', text: '#be123c', border: '#fb7185' },
@@ -4107,7 +4198,7 @@
 
             ctx.fillStyle = '#475569';
             ctx.font = '500 12px Inter, Arial, sans-serif';
-            ctx.fillText('Shift Key: M (10am-6pm) | N (6pm-10am) | S1 (10:30-2:30, 6-10pm) | S2 (11am-7pm) | S3 (2pm-10pm) | WO (Off) | L (Leave) | EL (Emergency)', MARGIN_X, footY + 22);
+            ctx.fillText('Shift Key: M (10am-6pm) | N (6pm-10am) | S1 (10:30-2:30, 6-10pm) | S2 (11am-7pm) | S3 (2pm-10pm) | NO (Night Off) | WO (Off) | L (Leave) | EL (Emergency)', MARGIN_X, footY + 22);
             ctx.fillStyle = '#144937';
             ctx.font = 'bold 12px Inter, Arial, sans-serif';
             ctx.fillText('Tirur Mission Hospital • Daily Pharmacy Duty Update | Platform Owned by MED TECH by 55 OAKS', MARGIN_X, footY + 46);
@@ -4145,6 +4236,7 @@
                 S1: 'Shift 1: 10:30 AM – 2:30 PM & 6:00 PM – 10:00 PM',
                 S2: 'Shift 2: 11:00 AM – 7:00 PM',
                 S3: 'Shift 3: 2:00 PM – 10:00 PM',
+                NO: 'Night Off (Post-Night)',
                 WO: 'Weekly Off',
                 L: 'Leave',
                 EL: 'Emergency Leave'
@@ -4539,12 +4631,14 @@
                 const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
                 let assignedCount = 0;
                 let blankCount = 0;
+                let missingNightOffs = 0;
                 let wrongFloorNights = 0;
                 state.staff.forEach(m => {
                     for (let d = 1; d <= daysInMonth; d++) {
                         const s = m.shifts[d];
                         if (s) assignedCount++;
                         else blankCount++;
+                        if (d > 1 && m.shifts[d - 1] === 'N' && s && s !== 'NO' && s !== 'L' && s !== 'EL') missingNightOffs++;
                         if (s === 'N' && getEffectiveDeptForDay(m, d) !== 'Pharmacy 1') wrongFloorNights++;
                     }
                 });
@@ -4552,8 +4646,8 @@
                     showToast('Please set duties and Weekly Offs before sending for Admin approval');
                     return false;
                 }
-                if (wrongFloorNights > 0) {
-                    showToast('Night duty (N) is allowed only on Pharmacy 1 — fix highlighted cells before submitting');
+                if (missingNightOffs > 0 || wrongFloorNights > 0) {
+                    showToast('Fix Night / Night Off warnings highlighted in red before submitting');
                     return false;
                 }
                 const noteInput = document.getElementById('adminSaveNoteInput');
@@ -4965,7 +5059,7 @@
                 head.innerHTML = `<tr>
                     <th class="py-2 px-3 border-r border-slate-200 min-w-[130px]">Staff Name</th>
                     <th class="py-2 px-2 border-r border-slate-200 min-w-[96px]">Home &amp; Mode</th>
-                    ${weeks.map(w => `<th class="py-2 px-2 border-r border-slate-200 text-center min-w-[155px]">${w.label} <span class="font-normal text-slate-500">(${w.startDay}–${w.endDay})</span></th>`).join('')}
+                    ${weeks.map(w => `<th class="py-2 px-2 border-r border-slate-200 text-center min-w-[155px]">${w.label} <span class="font-normal text-slate-500">(${w.rangeLabel || (w.startDay + '–' + w.endDay)})</span></th>`).join('')}
                 </tr>`;
 
                 const rows = state.staff.filter(m => {
@@ -5057,7 +5151,7 @@
                 if (!canCurrentUserEdit()) return;
                 const isInchargeUser = state.authRole === 'incharge';
                 document.getElementById('applyManualAndSubmitBtn').classList.toggle('hidden', !isInchargeUser);
-                weeklyModeSelect.value = state.weekMode || '7day';
+                weeklyModeSelect.value = state.weekMode || 'monSat';
                 document.getElementById('weeklyPlannerSubtitle').textContent = `${MONTHS[state.month]} ${state.year} — Farha, Akhila, Jasna & Jafna fixed in Store; manually set each week's pharmacy, shift & off day.`;
                 const prevContext = getPreviousMonthContext(state.year, state.month);
                 if (prevContext.hasData) {
@@ -5188,8 +5282,9 @@
                         const targetDept = manualDraft[m.id]?.[w.index] || m.dept;
                         const shMode = manualShiftDraft[m.id]?.[w.index] || 'KEEP';
                         const woMode = manualWoDraft[m.id]?.[w.index] || 'AUTO';
-                        const nightDayIdx = (mIdx + wIdx) % 7;
-                        const woDayIdx = (nightDayIdx + 3) % 7;
+                        const spanLen = Math.max(1, w.days.length);
+                        const nightDayIdx = (mIdx + wIdx) % spanLen;
+                        const woDayIdx = spanLen > 1 ? ((nightDayIdx + Math.min(3, spanLen - 1)) % spanLen) : 0;
 
                         w.days.forEach((d, di) => {
                             if (targetDept === m.dept) delete m.dayDepts[d];
@@ -5200,10 +5295,13 @@
                             if (preserveLeaves && (existing === 'L' || existing === 'EL')) return;
 
                             const wd = new Date(state.year, state.month, d).getDay();
+                            const prevShift = d > 1 ? m.shifts[d - 1] : (prevContext.hasData ? prevContext.lastDayShiftById[m.id] : null);
                             const isSelectedWoDay = woMode !== 'AUTO' ? (String(wd) === woMode) : (di === woDayIdx);
                             const isNightFloor = targetDept === 'Pharmacy 1';
 
-                            if (isSelectedWoDay) {
+                            if (prevShift === 'N') {
+                                m.shifts[d] = 'NO';
+                            } else if (isSelectedWoDay) {
                                 m.shifts[d] = 'WO';
                             } else if (shMode === 'BAL') {
                                 if (rule) {
@@ -5261,6 +5359,7 @@
                 S2: 'Shift 2 (11am–7pm)',
                 S3: 'Shift 3 (2pm–10pm)',
                 WO: 'Weekly Off',
+                NO: 'Night Off (After N)',
                 L: 'Leave',
                 EL: 'Emergency Leave',
                 '': 'Not Assigned'
@@ -5372,7 +5471,7 @@
                     name,
                     homeDept,
                     duty: 0, M: 0, S1: 0, S2: 0, S3: 0, N: 0,
-                    WO: 0, L: 0, EL: 0, blank: 0,
+                    WO: 0, NO: 0, L: 0, EL: 0, blank: 0,
                     deptsWorked: {},
                     monthMap: {},
                     elDates: [],
@@ -5449,10 +5548,10 @@
 
                             totalEntries++;
                             if (!st.monthMap[mKey]) {
-                                st.monthMap[mKey] = { label: mLabel, duty: 0, M: 0, S1: 0, S2: 0, S3: 0, N: 0, WO: 0, L: 0, EL: 0, blank: 0 };
+                                st.monthMap[mKey] = { label: mLabel, duty: 0, M: 0, S1: 0, S2: 0, S3: 0, N: 0, WO: 0, NO: 0, L: 0, EL: 0, blank: 0 };
                             }
                             if (!overallMonthTotals.has(mKey)) {
-                                overallMonthTotals.set(mKey, { label: mLabel, duty: 0, WO: 0, L: 0, EL: 0, N: 0 });
+                                overallMonthTotals.set(mKey, { label: mLabel, duty: 0, WO: 0, NO: 0, L: 0, EL: 0, N: 0 });
                             }
                             const mm = st.monthMap[mKey];
                             const om = overallMonthTotals.get(mKey);
@@ -5466,6 +5565,8 @@
                                 mm.blank++;
                             } else if (shift === 'WO') {
                                 st.WO++; mm.WO++; om.WO++;
+                            } else if (shift === 'NO') {
+                                st.NO++; mm.NO++; om.NO++;
                             } else if (shift === 'L') {
                                 st.L++; mm.L++; om.L++;
                             } else if (shift === 'EL') {
@@ -5569,7 +5670,7 @@
                     const st = staffStatsList[0];
                     const deptBreakdown = Object.entries(st.deptsWorked).sort((a, b) => b[1] - a[1]);
                     const monthRows = Object.keys(st.monthMap).sort().map(k => st.monthMap[k]);
-                    const shiftCodes = ['M', 'S1', 'S2', 'S3', 'N', 'WO', 'L', 'EL'];
+                    const shiftCodes = ['M', 'S1', 'S2', 'S3', 'N', 'WO', 'NO', 'L', 'EL'];
 
                     body.innerHTML = `
                         <div class="rounded-xl bg-brand-ivory border border-brand-primary/20 p-4 flex flex-wrap items-center justify-between gap-3">
@@ -5580,7 +5681,7 @@
                             <button type="button" onclick="document.getElementById('staffReportStaffSelect').value='ALL';document.getElementById('staffReportStaffSelect').dispatchEvent(new Event('change'));" class="report-no-print px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700">&larr; Back to All Staff</button>
                         </div>
 
-                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
                             <div class="rounded-xl bg-brand-primary text-white p-3">
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-brand-mint">Total Duty Days</div>
                                 <div class="text-2xl font-extrabold text-brand-mint mt-1">${st.duty}</div>
@@ -5592,6 +5693,10 @@
                             <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Weekly Off (WO)</div>
                                 <div class="text-2xl font-extrabold text-slate-800 mt-1">${st.WO}</div>
+                            </div>
+                            <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-800">Night Off (NO)</div>
+                                <div class="text-2xl font-extrabold text-indigo-900 mt-1">${st.NO}</div>
                             </div>
                             <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Leave (L)</div>
@@ -5638,6 +5743,7 @@
                                             <th class="rep-num py-2 px-2 text-center">S3</th>
                                             <th class="rep-num py-2 px-2 text-center">N</th>
                                             <th class="rep-num py-2 px-2 text-center">WO</th>
+                                            <th class="rep-num py-2 px-2 text-center">NO</th>
                                             <th class="rep-num py-2 px-2 text-center">L</th>
                                             <th class="rep-num py-2 px-2 text-center text-rose-700">EL</th>
                                             <th class="rep-num py-2 px-2 text-center">Blank</th>
@@ -5653,6 +5759,7 @@
                                             <td class="rep-num py-1.5 px-2 text-center">${mr.S3}</td>
                                             <td class="rep-num py-1.5 px-2 text-center font-semibold text-blue-700">${mr.N}</td>
                                             <td class="rep-num py-1.5 px-2 text-center">${mr.WO}</td>
+                                            <td class="rep-num py-1.5 px-2 text-center text-indigo-700">${mr.NO}</td>
                                             <td class="rep-num py-1.5 px-2 text-center text-amber-700">${mr.L}</td>
                                             <td class="rep-num py-1.5 px-2 text-center font-bold text-rose-700">${mr.EL}</td>
                                             <td class="rep-num py-1.5 px-2 text-center text-slate-400">${mr.blank}</td>
@@ -5701,9 +5808,9 @@
                 }
 
                 // All Staff Summary Report
-                let aggDuty = 0, aggWO = 0, aggL = 0, aggEL = 0, aggNight = 0;
+                let aggDuty = 0, aggWO = 0, aggNO = 0, aggL = 0, aggEL = 0, aggNight = 0;
                 staffStatsList.forEach(s => {
-                    aggDuty += s.duty; aggWO += s.WO; aggL += s.L; aggEL += s.EL; aggNight += s.N;
+                    aggDuty += s.duty; aggWO += s.WO; aggNO += s.NO; aggL += s.L; aggEL += s.EL; aggNight += s.N;
                 });
                 const omRows = Array.from(overallMonthTotals.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(e => e[1]);
 
@@ -5722,8 +5829,8 @@
                             <div class="text-2xl font-extrabold text-blue-900 mt-1">${aggNight}</div>
                         </div>
                         <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Weekly Off (WO)</div>
-                            <div class="text-2xl font-extrabold text-slate-800 mt-1">${aggWO}</div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-600">WO / NO</div>
+                            <div class="text-xl font-extrabold text-slate-800 mt-1">${aggWO} <span class="text-xs font-semibold text-slate-500">WO</span> · <span class="text-indigo-700">${aggNO}</span> <span class="text-xs font-semibold text-indigo-600">NO</span></div>
                         </div>
                         <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
                             <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Leave (L)</div>
@@ -5748,6 +5855,7 @@
                                         <th class="rep-num py-2 px-2 text-center">Duties</th>
                                         <th class="rep-num py-2 px-2 text-center">Night (N)</th>
                                         <th class="rep-num py-2 px-2 text-center">WO</th>
+                                        <th class="rep-num py-2 px-2 text-center">NO</th>
                                         <th class="rep-num py-2 px-2 text-center">L</th>
                                         <th class="rep-num py-2 px-2 text-center text-rose-700">EL</th>
                                     </tr>
@@ -5758,6 +5866,7 @@
                                         <td class="rep-num py-1.5 px-2 text-center font-bold text-emerald-800">${om.duty}</td>
                                         <td class="rep-num py-1.5 px-2 text-center font-semibold text-blue-700">${om.N}</td>
                                         <td class="rep-num py-1.5 px-2 text-center">${om.WO}</td>
+                                        <td class="rep-num py-1.5 px-2 text-center text-indigo-700">${om.NO}</td>
                                         <td class="rep-num py-1.5 px-2 text-center text-amber-700">${om.L}</td>
                                         <td class="rep-num py-1.5 px-2 text-center font-bold text-rose-700">${om.EL}</td>
                                     </tr>`).join('')}
@@ -5785,6 +5894,7 @@
                                         <th class="rep-num py-2 px-1.5 text-center">S3</th>
                                         <th class="rep-num py-2 px-1.5 text-center">N</th>
                                         <th class="rep-num py-2 px-1.5 text-center">WO</th>
+                                        <th class="rep-num py-2 px-1.5 text-center">NO</th>
                                         <th class="rep-num py-2 px-1.5 text-center">L</th>
                                         <th class="rep-num py-2 px-1.5 text-center text-rose-700">EL</th>
                                         <th class="rep-num py-2 px-1.5 text-center">Blank</th>
@@ -5805,6 +5915,7 @@
                                             <td class="rep-num py-1.5 px-1.5 text-center">${st.S3}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center font-semibold text-blue-700">${st.N}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center">${st.WO}</td>
+                                            <td class="rep-num py-1.5 px-1.5 text-center text-indigo-700">${st.NO}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center text-amber-700">${st.L}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center ${st.EL > 0 ? 'font-bold text-rose-700 bg-rose-50/70' : 'text-slate-400'}">${st.EL}</td>
                                             <td class="rep-num py-1.5 px-1.5 text-center text-slate-400">${st.blank}</td>
@@ -5828,11 +5939,11 @@
                 lastReportExport = {
                     filename: `TMH_All_Staff_Report_${slug(periodLabel)}.csv`,
                     rows: [
-                        ['Staff Name', 'Home Pharmacy', 'Pharmacies Worked', 'Duty', 'M', 'S1', 'S2', 'S3', 'N', 'WO', 'L', 'EL', 'Blank', 'Emergency Leave Dates & Reasons'],
+                        ['Staff Name', 'Home Pharmacy', 'Pharmacies Worked', 'Duty', 'M', 'S1', 'S2', 'S3', 'N', 'WO', 'NO', 'L', 'EL', 'Blank', 'Emergency Leave Dates & Reasons'],
                         ...staffStatsList.map(st => [
                             st.name, st.homeDept,
                             Object.entries(st.deptsWorked).map(([dpt, cnt]) => `${SHORT_DEPT_MAP[dpt] || dpt}:${cnt}`).join(' | '),
-                            st.duty, st.M, st.S1, st.S2, st.S3, st.N, st.WO, st.L, st.EL, st.blank,
+                            st.duty, st.M, st.S1, st.S2, st.S3, st.N, st.WO, st.NO, st.L, st.EL, st.blank,
                             st.elDates.map(r => r.reason ? `${r.dateLabel} (${r.reason})` : r.dateLabel).join(' | ')
                         ])
                     ]
@@ -5908,8 +6019,9 @@
                 const newShifts = {};
                 for (let d = 1; d <= daysInMonth; d++) {
                     const wd = new Date(state.year, state.month, d).getDay();
-                    if (wd === 0) newShifts[d] = 'WO';
-                    else if (pattern === 'ROT') newShifts[d] = isNightFloor ? ['M', 'S1', 'S2', 'S3', 'N', 'WO'][d % 6] : ['M', 'S1', 'S2', 'S3', 'M', 'WO'][d % 6];
+                    if (d > 1 && newShifts[d - 1] === 'N') newShifts[d] = 'NO';
+                    else if (wd === 0) newShifts[d] = 'WO';
+                    else if (pattern === 'ROT') newShifts[d] = isNightFloor ? ['M', 'S1', 'S2', 'S3', 'N', 'NO', 'WO'][d % 7] : ['M', 'S1', 'S2', 'S3', 'M', 'WO'][d % 6];
                     else newShifts[d] = (!isNightFloor && pattern === 'N') ? 'M' : pattern;
                 }
 
