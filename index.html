@@ -3683,17 +3683,16 @@
 
                 members.forEach(m => {
                     const code = m.shifts[day] || '';
-                    const movedNote = (m.dayDepts && m.dayDepts[day] && m.dayDepts[day] !== m.dept) ? ` [from ${m.dept}]` : '';
                     if (!code) {
                         unassignedCount++;
                         totalUnassigned++;
                     } else if (isOffOrLeaveShift(code)) {
                         const offReason = (code === 'FH' || code === 'EL' || code === 'L') && m.leaveReasons && m.leaveReasons[day] ? String(m.leaveReasons[day]).trim() : '';
-                        offLeaveMembers.push({ name: m.name + movedNote, code, reason: offReason });
+                        offLeaveMembers.push({ name: m.name, code, reason: offReason });
                         totalOffLeave++;
                     } else {
                         const hdReason = code === 'HD' && m.leaveReasons && m.leaveReasons[day] ? String(m.leaveReasons[day]).trim() : '';
-                        presentMembers.push({ name: m.name + movedNote, code, reason: hdReason });
+                        presentMembers.push({ name: m.name, code, reason: hdReason });
                         if (byShift[code]) byShift[code].push(m.name);
                         totalPresent++;
                     }
@@ -4420,11 +4419,8 @@
                     ctx.textAlign = 'left';
 
                     // Timing & Transfer Note
-                    const movedTag = (m.dayDepts && m.dayDepts[day] && m.dayDepts[day] !== m.dept)
-                        ? `  [Shifted from ${m.dept}]`
-                        : '';
                     const pdfReason = (code === 'FH' || code === 'EL' || code === 'L' || code === 'HD') && m.leaveReasons && m.leaveReasons[day] ? ` (${String(m.leaveReasons[day]).trim()})` : '';
-                    const timingStr = (code ? shiftTimings[code] + pdfReason : 'Not Assigned Yet') + movedTag;
+                    const timingStr = code ? shiftTimings[code] + pdfReason : 'Not Assigned Yet';
                     ctx.fillStyle = code ? '#334155' : '#94a3b8';
                     ctx.font = '500 13px Inter, Arial, sans-serif';
                     ctx.fillText(timingStr, MARGIN_X + 430, y + 20);
@@ -4507,12 +4503,11 @@
                 msg += `\n*${dept.toUpperCase()}*\n`;
                 members.forEach(m => {
                     const code = m.shifts[day] || '';
-                    const movedTag = (m.dayDepts && m.dayDepts[day] && m.dayDepts[day] !== m.dept) ? ` _(Shifted from ${m.dept})_` : '';
                     if (code) {
                         const waReason = (code === 'FH' || code === 'EL' || code === 'L' || code === 'HD') && m.leaveReasons && m.leaveReasons[day] ? ` — ${String(m.leaveReasons[day]).trim()}` : '';
-                        msg += `• ${m.name}: *${code}* (${shiftLabels[code]}${waReason})${movedTag}\n`;
+                        msg += `• ${m.name}: *${code}* (${shiftLabels[code]}${waReason})\n`;
                     } else {
-                        msg += `• ${m.name}: _Not Assigned Yet_${movedTag}\n`;
+                        msg += `• ${m.name}: _Not Assigned Yet_\n`;
                     }
                 });
             });
